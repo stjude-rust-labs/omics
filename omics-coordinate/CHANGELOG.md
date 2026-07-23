@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+* Added `Span<S>` and `span::Direction` for context-free directed geometry.
+* Added system-specific span emptiness and entity-count semantics, including
+  empty interbase spans for boundary events.
+* Added coordinate-pair `TryFrom` support for `Interval<S>` so localized
+  endpoints still compose through `TryInto`.
+
+### Changed
+
+* `Interval` now stores its geometry as a `Span<S>`.
+* `Interval::try_new` now takes `(contig, strand, span)`, which breaks callers
+  that previously constructed intervals from separate endpoint inputs.
+
 ## 0.5.0 - 11-15-2026
 
 ### Added
