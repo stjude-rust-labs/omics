@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `Interval` now stores its geometry as a `Span<S>`.
 * `Interval::try_new` now takes `(contig, strand, span)`, which breaks callers
   that previously constructed intervals from separate endpoint inputs.
+* Removed `NonsensicalError::NegativelySized`, added
+  `Error::DirectionMismatch`, and now report invalid strand and span direction
+  combinations with the typed direction error.
 
 ## 0.5.0 - 11-15-2026
 
