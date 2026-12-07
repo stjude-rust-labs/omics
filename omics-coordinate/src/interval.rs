@@ -183,10 +183,10 @@ pub enum Error {
 
     /// A span error.
     ///
-    /// No function in this crate returns this variant. It exists so that `?`
-    /// converts a [`span::Error`] in functions that return an interval
-    /// [`Result`]. Parsing an interval reports span problems as
-    /// [`Error::Parse`] or [`Error::Position`] instead.
+    /// [`Interval::try_new`] returns this variant when a `(start, end)` pair
+    /// does not form a valid span, such as `(0, 10)` for in-base positions.
+    /// Parsing an interval reports span problems as [`Error::Parse`] or
+    /// [`Error::Position`] instead.
     #[error("span error: {0}")]
     Span(#[from] span::Error),
 
@@ -237,56 +237,59 @@ where
     Interval<S>: r#trait::Interval<S>,
     Position<S>: position::r#trait::Position<S>,
 {
-    /// Creates an interval from genomic context and a directed span.
+    /// Creates an interval from a contig, a strand, and a `(start, end)` span.
     ///
-    /// Build the [`Span`] first when your geometry is context free. Use
-    /// `Interval::try_from((start, end))` when you already have localized
-    /// coordinates.
+    /// This is the simplest way to write an interval. Name the coordinate
+    /// system on `Interval`, or import an alias such as
+    /// [`interval::interbase::Interval`](crate::interval::interbase::Interval),
+    /// because a pair of numbers does not say which system it is in.
     ///
     /// Positive strands accept ascending and stationary spans. Negative
     /// strands accept descending and stationary spans.
     ///
-    /// If you already hold a [`Contig`] and a [`Strand`], use
-    /// [`Interval::try_from_parts`] instead so the interval shares the
-    /// contig's allocation.
+    /// Use [`Interval::try_from_parts`] when you already hold a [`Contig`],
+    /// a [`Strand`], and a [`Span`], and `Interval::try_from((start, end))`
+    /// when you already have localized coordinates.
     ///
     /// # Errors
     ///
     /// Returns [`Error::Contig`] or [`Error::Strand`] when the contig or
-    /// strand is invalid, and [`Error::DirectionMismatch`] when the span
-    /// direction does not agree with the strand.
+    /// strand is invalid, [`Error::Span`] when a `(start, end)` pair is not a
+    /// valid span, and [`Error::DirectionMismatch`] when the span direction
+    /// does not agree with the strand.
     ///
     /// # Examples
     ///
     /// ```
     /// use omics_coordinate::Interval;
-    /// use omics_coordinate::Span;
-    /// use omics_coordinate::span::Direction;
+    /// use omics_coordinate::system::Base;
     /// use omics_coordinate::system::Interbase;
     ///
-    /// let span = Span::<Interbase>::try_new(20, 10)?;
-    /// assert_eq!(span.direction(), Direction::Descending);
-    ///
-    /// let interval = Interval::try_new("seq0", "-", span)?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "-", (20, 10))?;
     /// assert_eq!(interval.to_string(), "seq0:-:20-10");
+    ///
+    /// // In-base positions start at one, so this pair is not a valid span.
+    /// assert!(Interval::<Base>::try_new("seq0", "+", (0, 10)).is_err());
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn try_new(
         contig: impl TryInto<Contig, Error = contig::Error>,
         strand: impl TryInto<Strand, Error = strand::Error>,
-        span: Span<S>,
+        span: impl TryInto<Span<S>, Error = span::Error>,
     ) -> Result<Self> {
         let contig = contig.try_into()?;
         let strand = strand.try_into()?;
+        let span = span.try_into()?;
 
         Self::try_from_parts(contig, strand, span)
     }
 
     /// Creates an interval from an existing contig, strand, and directed span.
     ///
-    /// The interval shares the contig's allocation, so this is the cheapest
-    /// way to build an interval from values taken from another coordinate or
+    /// Use this to localize a [`Span`] you have already built. The interval
+    /// shares the contig's allocation, so this is also the cheapest way to
+    /// build an interval from values taken from another coordinate or
     /// interval.
     ///
     /// Positive strands accept ascending and stationary spans. Negative

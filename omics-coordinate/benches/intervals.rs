@@ -60,11 +60,16 @@ pub mod interbase {
         // SAFETY: the benchmark endpoints form a valid interbase span.
         let span = Span::<Interbase>::try_new(10, 20).unwrap();
 
-        c.bench_function("intervals::interbase::try_new_with_span", |b| {
+        c.bench_function("intervals::interbase::try_new_with_pair", |b| {
             b.iter(|| {
                 // SAFETY: the positive strand accepts ascending spans.
                 black_box(
-                    Interval::try_new(black_box("seq0"), black_box("+"), black_box(span)).unwrap(),
+                    Interval::<Interbase>::try_new(
+                        black_box("seq0"),
+                        black_box("+"),
+                        black_box((10, 20)),
+                    )
+                    .unwrap(),
                 )
             })
         });
@@ -88,11 +93,9 @@ pub mod interbase {
         });
 
         // SAFETY: the positive strand accepts ascending spans.
-        let interval = Interval::try_new("seq0", "+", span).unwrap();
-        // SAFETY: the benchmark endpoints form a valid interbase span.
-        let operand_span = Span::<Interbase>::try_new(15, 25).unwrap();
+        let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20)).unwrap();
         // SAFETY: the positive strand accepts ascending spans.
-        let operand = Interval::try_new("seq0", "+", operand_span).unwrap();
+        let operand = Interval::<Interbase>::try_new("seq0", "+", (15, 25)).unwrap();
         // SAFETY: the benchmark inputs form a valid in-base coordinate.
         let entity = Coordinate::<Base>::try_new("seq0", "+", 15).unwrap();
         // SAFETY: the benchmark inputs form a valid interbase coordinate.

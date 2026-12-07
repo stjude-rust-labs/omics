@@ -578,6 +578,35 @@ where
     }
 }
 
+impl<S: System> TryFrom<(Number, Number)> for Span<S>
+where
+    Position<S>: r#trait::PositionForSpan<S>,
+{
+    type Error = Error;
+
+    /// Creates a span from a `(start, end)` pair of numbers.
+    ///
+    /// This is the conversion that lets [`Interval::try_new`] accept a pair
+    /// directly.
+    ///
+    /// [`Interval::try_new`]: crate::Interval::try_new
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_from((20, 10))?;
+    /// assert_eq!(span, Span::<Interbase>::try_new(20, 10)?);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    fn try_from((start, end): (Number, Number)) -> Result<Self> {
+        Self::try_new(start, end)
+    }
+}
+
 impl<S: System> From<(Position<S>, Position<S>)> for Span<S> {
     fn from((start, end): (Position<S>, Position<S>)) -> Self {
         Self { start, end }

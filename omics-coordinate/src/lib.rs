@@ -88,12 +88,34 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
+//! Intervals work the same way. Give the contig, the strand, and the span as a
+//! `(start, end)` pair. On the negative strand, the span runs from the higher
+//! position down to the lower one.
+//!
+//! ```
+//! use omics_coordinate::Interval;
+//! use omics_coordinate::system::Interbase;
+//!
+//! let interval = Interval::<Interbase>::try_new("seq0", "-", (20, 10))?;
+//! assert_eq!(interval.to_string(), "seq0:-:20-10");
+//!
+//! // With a type alias, the coordinate system comes from the import.
+//! use omics_coordinate::interval::interbase;
+//!
+//! let interval = interbase::Interval::try_new("seq0", "+", (10, 20))?;
+//! assert_eq!(interval.to_string(), "seq0:+:10-20");
+//!
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
 //! When you need geometry before you know its genomic context, build a
 //! [`Span`] first and localize it later with an [`Interval`].
 //!
 //! ```
+//! use omics_coordinate::Contig;
 //! use omics_coordinate::Interval;
 //! use omics_coordinate::Span;
+//! use omics_coordinate::Strand;
 //! use omics_coordinate::span::Direction;
 //! use omics_coordinate::system::Interbase;
 //!
@@ -107,7 +129,8 @@
 //! let descending = Span::<Interbase>::try_new(20, 10)?;
 //! assert_eq!(descending.direction(), Direction::Descending);
 //!
-//! let interval = Interval::try_new("seq0", "-", descending)?;
+//! let contig = Contig::try_new("seq0")?;
+//! let interval = Interval::try_from_parts(contig, Strand::Negative, descending)?;
 //! assert_eq!(interval.to_string(), "seq0:-:20-10");
 //!
 //! # Ok::<(), Box<dyn std::error::Error>>(())

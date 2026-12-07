@@ -1,5 +1,6 @@
 #![expect(missing_docs, reason = "integration tests do not need crate docs")]
 
+use omics_coordinate::Contig;
 use omics_coordinate::Coordinate;
 use omics_coordinate::Interval;
 use omics_coordinate::Position;
@@ -248,28 +249,24 @@ fn rejects_incompatible_directions() -> Result<(), Box<dyn std::error::Error>> {
 #[test]
 fn localizes_spans_with_compatible_strands() -> Result<(), Box<dyn std::error::Error>> {
     let ascending = Span::<Interbase>::try_new(10, 20)?;
-    let positive = Interval::try_new("seq0", "+", ascending)?;
+    let positive = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
 
     assert_eq!(positive.contig().as_str(), "seq0");
     assert_eq!(positive.strand(), Strand::Positive);
     assert_eq!(positive.span(), &ascending);
 
-    let descending = ascending.reversed();
-    let negative = Interval::try_new("seq0", "-", descending)?;
+    let negative = Interval::<Interbase>::try_new("seq0", "-", (20, 10))?;
 
     assert_eq!(negative.strand(), Strand::Negative);
-    assert_eq!(negative.span(), &descending);
+    assert_eq!(negative.span(), &ascending.reversed());
 
     Ok(())
 }
 
 #[test]
 fn rejects_direction_and_strand_mismatches() -> Result<(), Box<dyn std::error::Error>> {
-    let ascending = Span::<Interbase>::try_new(10, 20)?;
-    let descending = ascending.reversed();
-
     assert_eq!(
-        Interval::try_new("seq0", "-", ascending).unwrap_err(),
+        Interval::<Interbase>::try_new("seq0", "-", (10, 20)).unwrap_err(),
         interval::Error::DirectionMismatch {
             start: 10,
             end: 20,
@@ -278,7 +275,7 @@ fn rejects_direction_and_strand_mismatches() -> Result<(), Box<dyn std::error::E
         }
     );
     assert_eq!(
-        Interval::try_new("seq0", "+", descending).unwrap_err(),
+        Interval::<Interbase>::try_new("seq0", "+", (20, 10)).unwrap_err(),
         interval::Error::DirectionMismatch {
             start: 20,
             end: 10,
@@ -293,8 +290,8 @@ fn rejects_direction_and_strand_mismatches() -> Result<(), Box<dyn std::error::E
 #[test]
 fn accepts_stationary_spans_on_both_strands() -> Result<(), Box<dyn std::error::Error>> {
     let span = Span::<Interbase>::try_new(10, 10)?;
-    let positive = Interval::try_new("seq0", "+", span)?;
-    let negative = Interval::try_new("seq0", "-", span)?;
+    let positive = Interval::<Interbase>::try_new("seq0", "+", (10, 10))?;
+    let negative = Interval::<Interbase>::try_new("seq0", "-", (10, 10))?;
 
     assert_eq!(positive.span(), &span);
     assert_eq!(negative.span(), &span);
@@ -338,7 +335,7 @@ fn rejects_coordinate_pairs_with_mismatched_context() -> Result<(), Box<dyn std:
 #[test]
 fn consumes_interval_into_span() -> Result<(), Box<dyn std::error::Error>> {
     let span = Span::<Interbase>::try_new(10, 20)?;
-    let interval = Interval::try_new("seq0", "+", span)?;
+    let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
 
     assert_eq!(interval.into_span(), span);
 
@@ -363,7 +360,7 @@ fn interval_strings_round_trip_with_colon_contigs() -> Result<(), Box<dyn std::e
 #[test]
 fn delegates_geometry_to_spans() -> Result<(), Box<dyn std::error::Error>> {
     let span = Span::<Interbase>::try_new(10, 20)?;
-    let interval = Interval::try_new("seq0", "+", span)?;
+    let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     let coordinate = Coordinate::<Interbase>::try_new("seq0", "+", 15)?;
     let entity = Position::<Base>::try_new(15)?;
 
@@ -388,7 +385,7 @@ fn delegates_geometry_to_spans() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let operand_span = Span::<Interbase>::try_new(15, 25)?;
-    let operand = Interval::try_new("seq0", "+", operand_span)?;
+    let operand = Interval::<Interbase>::try_new("seq0", "+", (15, 25))?;
     let clamped = interval.clone().clamp(operand)?;
 
     assert_eq!(clamped.span(), &span.clamp(operand_span)?);
@@ -455,7 +452,7 @@ fn span_error_messages_include_the_cause() {
 fn span_errors_convert_into_interval_errors() {
     fn build(start: Number, end: Number) -> interval::Result<Interval<Base>> {
         let span = Span::<Base>::try_new(start, end)?;
-        Interval::try_new("seq0", "+", span)
+        Interval::try_from_parts(Contig::try_new("seq0")?, Strand::Positive, span)
     }
 
     assert!(build(1, 10).is_ok());
@@ -467,14 +464,12 @@ fn span_errors_convert_into_interval_errors() {
 
 #[test]
 fn rejects_invalid_interval_context() -> Result<(), Box<dyn std::error::Error>> {
-    let span = Span::<Interbase>::try_new(10, 20)?;
-
     assert!(matches!(
-        Interval::try_new("", "+", span),
+        Interval::<Interbase>::try_new("", "+", (10, 20)),
         Err(interval::Error::Contig(_))
     ));
     assert!(matches!(
-        Interval::try_new("seq0", "x", span),
+        Interval::<Interbase>::try_new("seq0", "x", (10, 20)),
         Err(interval::Error::Strand(_))
     ));
 
@@ -575,7 +570,7 @@ fn intervals_share_the_contig_allocation() -> Result<(), Box<dyn std::error::Err
 
 #[test]
 fn builds_intervals_from_typed_parts() -> Result<(), Box<dyn std::error::Error>> {
-    let contig = omics_coordinate::Contig::try_new("seq0")?;
+    let contig = Contig::try_new("seq0")?;
     let descending = Span::<Interbase>::try_new(20, 10)?;
 
     let interval = Interval::try_from_parts(contig.clone(), Strand::Negative, descending)?;
@@ -616,6 +611,47 @@ where
 fn supports_generic_code_over_systems() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(count_generic(&build_generic::<Base>(10, 20)?), 11);
     assert_eq!(count_generic(&build_generic::<Interbase>(10, 20)?), 10);
+
+    Ok(())
+}
+
+#[test]
+fn builds_intervals_from_number_pairs() -> Result<(), Box<dyn std::error::Error>> {
+    let interbase = Interval::<Interbase>::try_new("seq0", "-", (20, 10))?;
+    assert_eq!(interbase.to_string(), "seq0:-:20-10");
+    assert_eq!(interbase.span(), &Span::<Interbase>::try_new(20, 10)?);
+
+    let base = Interval::<Base>::try_new("seq0", "+", (1, 10))?;
+    assert_eq!(base.count_entities(), 10);
+
+    // The system alias lets the pair form skip the type parameter.
+    let aliased = omics_coordinate::interval::interbase::Interval::try_new("seq0", "-", (20, 10))?;
+    assert_eq!(aliased, interbase);
+
+    Ok(())
+}
+
+#[test]
+fn rejects_invalid_number_pairs() {
+    assert!(matches!(
+        Interval::<Base>::try_new("seq0", "+", (0, 10)),
+        Err(interval::Error::Span(span::Error::Start(_)))
+    ));
+    assert!(matches!(
+        Interval::<Base>::try_new("seq0", "-", (10, 0)),
+        Err(interval::Error::Span(span::Error::End(_)))
+    ));
+}
+
+#[test]
+fn converts_number_pairs_into_spans() -> Result<(), Box<dyn std::error::Error>> {
+    let span: Span<Interbase> = (20, 10).try_into()?;
+    assert_eq!(span, Span::<Interbase>::try_new(20, 10)?);
+
+    assert!(matches!(
+        Span::<Base>::try_from((0, 10)),
+        Err(span::Error::Start(_))
+    ));
 
     Ok(())
 }
