@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Span::into_equivalent_base` for interbase spans, matching the `Interval`
   conversions and treating a descending span like the negative strand
   ([#24](https://github.com/stjude-rust-labs/omics/pull/24)).
+* `Interval::try_new` now accepts an existing `Contig`, `Strand`, or `Span<S>`
+  as well as values that convert into them, such as `"seq0"`, `"+"`, and
+  `(start, end)` pairs. `interval::Error` gains a `From<Infallible>`
+  implementation to support this
+  ([#25](https://github.com/stjude-rust-labs/omics/pull/25)).
 
 ### Changed
 
