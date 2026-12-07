@@ -361,9 +361,8 @@ where
     /// // Interbase //
     /// //===========//
     ///
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start.clone(), end))?;
     ///
     /// assert_eq!(interval.start().into_owned(), start);
     ///
@@ -371,9 +370,8 @@ where
     /// // Base //
     /// //======//
     ///
+    /// let interval = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start.clone(), end))?;
     ///
     /// assert_eq!(interval.start().into_owned(), start);
     ///
@@ -397,9 +395,8 @@ where
     /// // Interbase //
     /// //===========//
     ///
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start.clone(), end))?;
     ///
     /// assert_eq!(interval.into_start(), start);
     ///
@@ -407,9 +404,8 @@ where
     /// // Base //
     /// //======//
     ///
+    /// let interval = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start.clone(), end))?;
     ///
     /// assert_eq!(interval.into_start(), start);
     ///
@@ -434,9 +430,8 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end.clone()))?;
     ///
     /// assert_eq!(interval.end().into_owned(), end);
     ///
@@ -444,9 +439,8 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
+    /// let interval = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end.clone()))?;
     ///
     /// assert_eq!(interval.end().into_owned(), end);
     ///
@@ -470,9 +464,8 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end.clone()))?;
     ///
     /// assert_eq!(interval.into_end(), end);
     ///
@@ -480,9 +473,8 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
+    /// let interval = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end.clone()))?;
     ///
     /// assert_eq!(interval.into_end(), end);
     ///
@@ -507,9 +499,9 @@ where
     /// // Interbase //
     /// //===========//
     ///
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
     /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start.clone(), end.clone()))?;
     /// let parts = interval.into_coordinates();
     ///
     /// assert_eq!(parts.0, start);
@@ -519,9 +511,9 @@ where
     /// // Base //
     /// //======//
     ///
+    /// let interval = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
     /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start.clone(), end.clone()))?;
     /// let parts = interval.into_coordinates();
     ///
     /// assert_eq!(parts.0, start);
@@ -578,7 +570,6 @@ where
     /// # Examples
     ///
     /// ```
-    /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::Interval;
     /// use omics_coordinate::system::Base;
     /// use omics_coordinate::system::Interbase;
@@ -587,9 +578,7 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     ///
     /// assert_eq!(interval.contig().as_str(), "seq0");
     ///
@@ -597,9 +586,7 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     ///
     /// assert_eq!(interval.contig().as_str(), "seq0");
     ///
@@ -614,7 +601,6 @@ where
     /// # Examples
     ///
     /// ```
-    /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::Interval;
     /// use omics_coordinate::Strand;
     /// use omics_coordinate::system::Base;
@@ -624,9 +610,7 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     ///
     /// assert_eq!(interval.strand(), Strand::Positive);
     ///
@@ -634,9 +618,7 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "-", 20)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "-", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Base>::try_new("seq0", "-", (20, 10))?;
     ///
     /// assert_eq!(interval.strand(), Strand::Negative);
     ///
@@ -676,9 +658,7 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 0)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (0, 10))?;
     ///
     /// // Coordinates on the same contig, strand, and within the interval's range
     /// // are contained within the interval.
@@ -696,9 +676,7 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 1)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (1, 10))?;
     ///
     /// // Coordinates on the same contig, strand, and within the interval's range
     /// // are contained within the interval.
@@ -742,9 +720,7 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 0)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (0, 10))?;
     ///
     /// // Coordinates on the same contig, strand, and within the interval's range
     /// // are contained within the interval.
@@ -762,9 +738,7 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 1)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (1, 10))?;
     ///
     /// // Coordinates on the same contig, strand, and within the interval's range
     /// // are contained within the interval.
@@ -789,7 +763,6 @@ where
     /// # Examples
     ///
     /// ```
-    /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::Interval;
     /// use omics_coordinate::system::Base;
     /// use omics_coordinate::system::Interbase;
@@ -800,17 +773,13 @@ where
     ///
     /// // Positive strand.
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     ///
     /// assert_eq!(interval.count_entities(), 10);
     ///
     /// // Negative strand.
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "-", 20)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "-", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "-", (20, 10))?;
     ///
     /// assert_eq!(interval.count_entities(), 10);
     ///
@@ -820,17 +789,13 @@ where
     ///
     /// // Positive strand.
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     ///
     /// assert_eq!(interval.count_entities(), 11);
     ///
     /// // Negative strand.
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "-", 20)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "-", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Base>::try_new("seq0", "-", (20, 10))?;
     ///
     /// assert_eq!(interval.count_entities(), 11);
     ///
@@ -921,7 +886,6 @@ where
     /// # Examples
     ///
     /// ```
-    /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::Interval;
     /// use omics_coordinate::system::Base;
     /// use omics_coordinate::system::Interbase;
@@ -1015,9 +979,7 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     ///
     /// let query = Coordinate::<Interbase>::try_new("seq0", "+", 15)?;
     /// assert_eq!(interval.coordinate_offset(&query).unwrap(), 5);
@@ -1032,9 +994,7 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "-", 20)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "-", 10)?;
-    /// let interval = Interval::try_from((start, end))?;
+    /// let interval = Interval::<Base>::try_new("seq0", "-", (20, 10))?;
     ///
     /// let query = Coordinate::<Base>::try_new("seq0", "-", 15)?;
     /// assert_eq!(interval.coordinate_offset(&query).unwrap(), 5);
@@ -1138,7 +1098,6 @@ where
     /// # Examples
     ///
     /// ```
-    /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::Interval;
     /// use omics_coordinate::system::Base;
     /// use omics_coordinate::system::Interbase;
@@ -1147,9 +1106,7 @@ where
     /// // Interbase //
     /// //===========//
     ///
-    /// let start = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Interbase>::try_new("seq0", "+", 20)?;
-    /// let original = Interval::try_from((start, end))?;
+    /// let original = Interval::<Interbase>::try_new("seq0", "+", (10, 20))?;
     ///
     /// let complemented = original.clone().reverse_complement();
     /// assert_eq!(complemented, "seq0:-:20-10".parse::<Interval<Interbase>>()?);
@@ -1161,9 +1118,7 @@ where
     /// // Base //
     /// //======//
     ///
-    /// let start = Coordinate::<Base>::try_new("seq0", "+", 10)?;
-    /// let end = Coordinate::<Base>::try_new("seq0", "+", 20)?;
-    /// let original = Interval::try_from((start, end))?;
+    /// let original = Interval::<Base>::try_new("seq0", "+", (10, 20))?;
     ///
     /// let complemented = original.clone().reverse_complement();
     /// assert_eq!(complemented, "seq0:-:20-10".parse::<Interval<Base>>()?);
@@ -1190,6 +1145,32 @@ where
 {
     type Error = Error;
 
+    /// Creates an interval from a `(start, end)` pair of coordinates.
+    ///
+    /// Both coordinates must share a contig and a strand, and the interval
+    /// shares the start coordinate's contig allocation.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Nonsensical`] when the coordinates are on different
+    /// contigs or strands, and [`Error::DirectionMismatch`] when their order
+    /// does not agree with the strand.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Coordinate;
+    /// use omics_coordinate::Interval;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let start = Coordinate::<Interbase>::try_new("seq0", "-", 20)?;
+    /// let end = Coordinate::<Interbase>::try_new("seq0", "-", 10)?;
+    ///
+    /// let interval = Interval::try_from((start, end))?;
+    /// assert_eq!(interval.to_string(), "seq0:-:20-10");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     fn try_from((start, end): (Coordinate<S>, Coordinate<S>)) -> Result<Self> {
         let (start_contig, start_strand, start_position) = start.into_parts();
         let (end_contig, end_strand, end_position) = end.into_parts();
