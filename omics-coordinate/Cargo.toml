@@ -42,3 +42,7 @@ harness = false
 [[bench]]
 name = "intervals"
 harness = false
+
+[[bench]]
+name = "spans"
+harness = false

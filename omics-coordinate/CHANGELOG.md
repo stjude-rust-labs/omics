@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+* Added `Span<S>` and `span::Direction` for context-free directed geometry,
+  with public `span::r#trait` traits so generic code can name the bounds on
+  `Span` methods
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added system-specific span emptiness and entity-count semantics, including
+  empty interbase spans for boundary events
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added `TryFrom<(Number, Number)>` for `Span<S>` so a `(start, end)` pair
+  converts into a span
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added coordinate-pair `TryFrom` support for `Interval<S>` so localized
+  endpoints still compose through `TryInto`
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added `Interval::span` and `Interval::into_span`
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added the `interval::Error::Contig` and `interval::Error::Span` variants
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+
+### Changed
+
+* `Interval` now stores its geometry as a `Span<S>`
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* `Interval::try_new` now takes a contig, a strand, and a `(start, end)` pair,
+  as in `Interval::<Interbase>::try_new("seq0", "-", (20, 10))`. This breaks
+  callers that passed two coordinates. Use `Interval::try_from((start, end))`
+  for coordinates
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Removed `NonsensicalError::NegativelySized`, added
+  `Error::DirectionMismatch`, and now report invalid strand and span direction
+  combinations with the typed direction error. The error names the span's
+  endpoints. Code that matched `Error::Nonsensical(_)` to catch reversed
+  endpoints must now match `Error::DirectionMismatch` instead
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+
 ## 0.5.0 - 11-15-2026
 
 ### Added
