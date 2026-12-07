@@ -601,3 +601,163 @@ fn converts_number_pairs_into_spans() -> Result<(), Box<dyn std::error::Error>> 
 
     Ok(())
 }
+
+#[test]
+fn converts_base_spans_to_interbase() -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(
+        Span::<Base>::try_new(10, 20)?.into_equivalent_interbase(),
+        Span::<Interbase>::try_new(9, 20)?
+    );
+    assert_eq!(
+        Span::<Base>::try_new(20, 10)?.into_equivalent_interbase(),
+        Span::<Interbase>::try_new(20, 9)?
+    );
+
+    // A stationary in-base span holds one entity and converts as ascending.
+    assert_eq!(
+        Span::<Base>::try_new(10, 10)?.into_equivalent_interbase(),
+        Span::<Interbase>::try_new(9, 10)?
+    );
+
+    Ok(())
+}
+
+#[test]
+fn converts_interbase_spans_to_base() -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(
+        Span::<Interbase>::try_new(9, 20)?.into_equivalent_base(),
+        Some(Span::<Base>::try_new(10, 20)?)
+    );
+    assert_eq!(
+        Span::<Interbase>::try_new(20, 9)?.into_equivalent_base(),
+        Some(Span::<Base>::try_new(20, 10)?)
+    );
+    assert_eq!(
+        Span::<Interbase>::try_new(0, 1)?.into_equivalent_base(),
+        Some(Span::<Base>::try_new(1, 1)?)
+    );
+
+    // A stationary interbase span contains no entities.
+    assert_eq!(
+        Span::<Interbase>::try_new(0, 0)?.into_equivalent_base(),
+        None
+    );
+    assert_eq!(
+        Span::<Interbase>::try_new(10, 10)?.into_equivalent_base(),
+        None
+    );
+
+    Ok(())
+}
+
+#[test]
+fn converts_spans_at_system_bounds() -> Result<(), Box<dyn std::error::Error>> {
+    let ascending = Span::<Base>::try_new(1, Number::MAX)?;
+    let descending = Span::<Base>::try_new(Number::MAX, 1)?;
+
+    assert_eq!(
+        ascending.into_equivalent_interbase(),
+        Span::<Interbase>::try_new(0, Number::MAX)?
+    );
+    assert_eq!(
+        descending.into_equivalent_interbase(),
+        Span::<Interbase>::try_new(Number::MAX, 0)?
+    );
+    assert_eq!(
+        Span::<Interbase>::try_new(0, Number::MAX)?.into_equivalent_base(),
+        Some(ascending)
+    );
+    assert_eq!(
+        Span::<Interbase>::try_new(Number::MAX, 0)?.into_equivalent_base(),
+        Some(descending)
+    );
+    assert_eq!(
+        Span::<Interbase>::try_new(Number::MAX, Number::MAX)?.into_equivalent_base(),
+        None
+    );
+
+    Ok(())
+}
+
+#[test]
+fn span_conversions_match_interval_conversions() -> Result<(), Box<dyn std::error::Error>> {
+    for start in 1..=12 {
+        for end in 1..=12 {
+            let span = Span::<Base>::try_new(start, end)?;
+            let strand = match span.direction() {
+                Direction::Ascending | Direction::Stationary => "+",
+                Direction::Descending => "-",
+            };
+            let interval = Interval::<Base>::try_new("seq0", strand, (start, end))?;
+
+            assert_eq!(
+                span.into_equivalent_interbase(),
+                interval.into_equivalent_interbase().into_span()
+            );
+        }
+    }
+
+    for start in 0..=12 {
+        for end in 0..=12 {
+            let span = Span::<Interbase>::try_new(start, end)?;
+            let strands: &[&str] = match span.direction() {
+                Direction::Ascending => &["+"],
+                Direction::Stationary => &["+", "-"],
+                Direction::Descending => &["-"],
+            };
+
+            for strand in strands {
+                let interval = Interval::<Interbase>::try_new("seq0", *strand, (start, end))?;
+
+                assert_eq!(
+                    span.into_equivalent_base(),
+                    interval.into_equivalent_base().map(Interval::into_span)
+                );
+            }
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn round_trips_base_spans_through_interbase() -> Result<(), Box<dyn std::error::Error>> {
+    for start in 1..=12 {
+        for end in 1..=12 {
+            let span = Span::<Base>::try_new(start, end)?;
+
+            assert_eq!(
+                span.into_equivalent_interbase().into_equivalent_base(),
+                Some(span)
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn round_trips_interbase_spans_through_base() -> Result<(), Box<dyn std::error::Error>> {
+    for start in 0..=12 {
+        for end in 0..=12 {
+            let span = Span::<Interbase>::try_new(start, end)?;
+            let round_trip = span
+                .into_equivalent_base()
+                .map(Span::into_equivalent_interbase);
+
+            match span.direction() {
+                Direction::Stationary => assert_eq!(round_trip, None),
+                // A descending span that holds one entity becomes a stationary
+                // in-base span, which converts back as ascending.
+                Direction::Descending if start == end + 1 => {
+                    assert_eq!(round_trip, Some(span.reversed()));
+                }
+                Direction::Ascending | Direction::Descending => {
+                    assert_eq!(round_trip, Some(span));
+                }
+            }
+        }
+    }
+
+    Ok(())
+}

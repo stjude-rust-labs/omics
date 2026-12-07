@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Added the `interval::Error::Contig` and `interval::Error::Span` variants
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added `Span::into_equivalent_interbase` for in-base spans and
+  `Span::into_equivalent_base` for interbase spans, matching the `Interval`
+  conversions and treating a descending span like the negative strand
+  ([#24](https://github.com/stjude-rust-labs/omics/pull/24)).
 
 ### Changed
 
