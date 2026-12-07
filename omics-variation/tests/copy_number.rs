@@ -362,7 +362,7 @@ fn rejects_invalid_logarithmic_values() {
 }
 
 #[test]
-fn final_review_accepts_a_maximum_count_log2_round_trip_within_tolerance() {
+fn accepts_a_maximum_count_log2_round_trip_within_tolerance() {
     let max_count = Count::new(u32::MAX);
     let log2 = max_count.log2(Ploidy::DIPLOID);
 
@@ -393,7 +393,7 @@ fn accepts_negative_infinity_and_tolerant_rounding() {
     let zero_from_log10 = Count::try_from_log10(f64::NEG_INFINITY, Ploidy::DIPLOID).unwrap();
     let within_tolerance = ((3.0 + 12.0 * f64::EPSILON) / 2.0).log2();
 
-    // SAFETY: this logarithmic ratio stays within the approved integral tolerance.
+    // SAFETY: this logarithmic ratio stays within the integral tolerance.
     let tolerated = Count::try_from_log2(within_tolerance, Ploidy::DIPLOID).unwrap();
 
     assert_eq!(zero_from_log2, Count::new(0));
@@ -416,21 +416,21 @@ fn rejects_finite_inputs_that_round_to_zero() {
 }
 
 #[test]
-fn final_review_maps_an_invalid_contig_to_the_dedicated_parse_error() {
+fn maps_an_invalid_contig_to_the_dedicated_parse_error() {
     let err = ":100-200(i):3/2".parse::<Variant>().unwrap_err();
 
     assert!(matches!(err, ParseError::Contig(_)));
 }
 
 #[test]
-fn final_review_maps_an_empty_region_to_the_dedicated_parse_error() {
+fn maps_an_empty_region_to_the_dedicated_parse_error() {
     let err = "seq0:100-100(i):3/2".parse::<Variant>().unwrap_err();
 
     assert_eq!(err, ParseError::EmptyRegion);
 }
 
 #[test]
-fn final_review_maps_a_reversed_region_to_the_dedicated_parse_error() {
+fn maps_a_reversed_region_to_the_dedicated_parse_error() {
     let err = "seq0:200-100(i):3/2".parse::<Variant>().unwrap_err();
 
     assert_eq!(err, ParseError::ReversedRegion);
