@@ -573,18 +573,10 @@ where
     span.count_entities()
 }
 
-/// Builds a span through the public span traits from generic code.
-fn build_generic<S: System>(start: Number, end: Number) -> span::Result<Span<S>>
-where
-    Position<S>: span::r#trait::PositionForSpan<S>,
-{
-    Span::<S>::try_new(start, end)
-}
-
 #[test]
 fn supports_generic_code_over_systems() -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(count_generic(&build_generic::<Base>(10, 20)?), 11);
-    assert_eq!(count_generic(&build_generic::<Interbase>(10, 20)?), 10);
+    assert_eq!(count_generic(&Span::<Base>::try_new(10, 20)?), 11);
+    assert_eq!(count_generic(&Span::<Interbase>::try_new(10, 20)?), 10);
 
     Ok(())
 }
