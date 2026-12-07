@@ -108,14 +108,12 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! When you need geometry before you know its genomic context, build a
-//! [`Span`] first and localize it later with an [`Interval`].
+//! When you need geometry without genomic context, use a [`Span`]. An
+//! [`Interval`] carries the same span along with a contig and strand.
 //!
 //! ```
-//! use omics_coordinate::Contig;
 //! use omics_coordinate::Interval;
 //! use omics_coordinate::Span;
-//! use omics_coordinate::Strand;
 //! use omics_coordinate::span::Direction;
 //! use omics_coordinate::system::Interbase;
 //!
@@ -129,9 +127,8 @@
 //! let descending = Span::<Interbase>::try_new(20, 10)?;
 //! assert_eq!(descending.direction(), Direction::Descending);
 //!
-//! let contig = Contig::try_new("seq0")?;
-//! let interval = Interval::try_from_parts(contig, Strand::Negative, descending)?;
-//! assert_eq!(interval.to_string(), "seq0:-:20-10");
+//! let interval = Interval::<Interbase>::try_new("seq0", "-", (20, 10))?;
+//! assert_eq!(interval.span(), &descending);
 //!
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
@@ -447,9 +444,7 @@
 //! contig and strand. Intervals are always closed _with respect to their
 //! comprising coordinates_. When you already have localized endpoints,
 //! `Interval::try_from((start, end))` builds the span and validates that both
-//! coordinates share the same genomic context. When you already hold a
-//! [`Contig`] and [`Strand`], [`Interval::try_from_parts`] attaches them to a
-//! span without copying the contig name.
+//! coordinates share the same genomic context.
 //!
 //! The following figure illustrates this concept using the notation described
 //! in [the position section of the docs](#positions).

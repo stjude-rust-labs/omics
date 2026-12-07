@@ -16,8 +16,6 @@ pub mod interbase {
     use criterion::Criterion;
     use omics_coordinate::Coordinate;
     use omics_coordinate::Interval;
-    use omics_coordinate::Span;
-    use omics_coordinate::Strand;
     use omics_coordinate::system::Base;
     use omics_coordinate::system::Interbase;
 
@@ -57,9 +55,6 @@ pub mod interbase {
             )
         });
 
-        // SAFETY: the benchmark endpoints form a valid interbase span.
-        let span = Span::<Interbase>::try_new(10, 20).unwrap();
-
         c.bench_function("intervals::interbase::try_new_with_pair", |b| {
             b.iter(|| {
                 // SAFETY: the positive strand accepts ascending spans.
@@ -72,24 +67,6 @@ pub mod interbase {
                     .unwrap(),
                 )
             })
-        });
-
-        c.bench_function("intervals::interbase::try_from_parts_prepared", |b| {
-            b.iter_batched(
-                || start.contig().clone(),
-                |contig| {
-                    // SAFETY: the positive strand accepts ascending spans.
-                    black_box(
-                        Interval::try_from_parts(
-                            contig,
-                            black_box(Strand::Positive),
-                            black_box(span),
-                        )
-                        .unwrap(),
-                    )
-                },
-                BatchSize::SmallInput,
-            )
         });
 
         // SAFETY: the positive strand accepts ascending spans.

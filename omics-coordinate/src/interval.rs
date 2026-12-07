@@ -247,9 +247,8 @@ where
     /// Positive strands accept ascending and stationary spans. Negative
     /// strands accept descending and stationary spans.
     ///
-    /// Use [`Interval::try_from_parts`] when you already hold a [`Contig`],
-    /// a [`Strand`], and a [`Span`], and `Interval::try_from((start, end))`
-    /// when you already have localized coordinates.
+    /// Use `Interval::try_from((start, end))` when you already have
+    /// localized coordinates.
     ///
     /// # Errors
     ///
@@ -285,40 +284,12 @@ where
         Self::try_from_parts(contig, strand, span)
     }
 
-    /// Creates an interval from an existing contig, strand, and directed span.
+    /// Creates an interval from an already validated contig, strand, and span.
     ///
-    /// Use this to localize a [`Span`] you have already built. The interval
-    /// shares the contig's allocation, so this is also the cheapest way to
-    /// build an interval from values taken from another coordinate or
-    /// interval.
-    ///
-    /// Positive strands accept ascending and stationary spans. Negative
-    /// strands accept descending and stationary spans.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::DirectionMismatch`] when the span direction does not
-    /// agree with the strand.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use omics_coordinate::Interval;
-    /// use omics_coordinate::system::Interbase;
-    ///
-    /// let interval =
-    ///     Interval::<Interbase>::try_from_parts("seq0".parse()?, "+".parse()?, (10, 20).try_into()?)?;
-    /// assert_eq!(interval.to_string(), "seq0:+:10-20");
-    ///
-    /// // A descending span does not fit the positive strand.
-    /// assert!(
-    ///     Interval::<Interbase>::try_from_parts("seq0".parse()?, "+".parse()?, (20, 10).try_into()?)
-    ///         .is_err()
-    /// );
-    ///
-    /// # Ok::<(), Box<dyn std::error::Error>>(())
-    /// ```
-    pub fn try_from_parts(contig: Contig, strand: Strand, span: Span<S>) -> Result<Self> {
+    /// This only checks that the span direction agrees with the strand.
+    /// Internal conversions use it so the interval keeps sharing the contig's
+    /// allocation instead of copying the contig name.
+    fn try_from_parts(contig: Contig, strand: Strand, span: Span<S>) -> Result<Self> {
         let direction = span.direction();
         let compatible = matches!(
             (strand, direction),

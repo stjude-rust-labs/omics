@@ -1,6 +1,5 @@
 #![expect(missing_docs, reason = "integration tests do not need crate docs")]
 
-use omics_coordinate::Contig;
 use omics_coordinate::Coordinate;
 use omics_coordinate::Interval;
 use omics_coordinate::Position;
@@ -450,9 +449,8 @@ fn span_error_messages_include_the_cause() {
 
 #[test]
 fn span_errors_convert_into_interval_errors() {
-    fn build(start: Number, end: Number) -> interval::Result<Interval<Base>> {
-        let span = Span::<Base>::try_new(start, end)?;
-        Interval::try_from_parts(Contig::try_new("seq0")?, Strand::Positive, span)
+    fn build(start: Number, end: Number) -> interval::Result<Span<Base>> {
+        Ok(Span::<Base>::try_new(start, end)?)
     }
 
     assert!(build(1, 10).is_ok());
@@ -556,35 +554,11 @@ fn intervals_share_the_contig_allocation() -> Result<(), Box<dyn std::error::Err
     let interval = Interval::try_from((start, end))?;
     assert!(std::ptr::eq(interval.contig().as_str(), contig.as_str()));
 
-    let from_parts = Interval::try_from_parts(contig.clone(), Strand::Positive, *interval.span())?;
-    assert!(std::ptr::eq(from_parts.contig().as_str(), contig.as_str()));
-
     let base = interval.into_equivalent_base().unwrap();
     assert!(std::ptr::eq(base.contig().as_str(), contig.as_str()));
 
     let interbase = base.into_equivalent_interbase();
     assert!(std::ptr::eq(interbase.contig().as_str(), contig.as_str()));
-
-    Ok(())
-}
-
-#[test]
-fn builds_intervals_from_typed_parts() -> Result<(), Box<dyn std::error::Error>> {
-    let contig = Contig::try_new("seq0")?;
-    let descending = Span::<Interbase>::try_new(20, 10)?;
-
-    let interval = Interval::try_from_parts(contig.clone(), Strand::Negative, descending)?;
-    assert_eq!(interval.to_string(), "seq0:-:20-10");
-
-    assert_eq!(
-        Interval::try_from_parts(contig, Strand::Positive, descending).unwrap_err(),
-        interval::Error::DirectionMismatch {
-            start: 20,
-            end: 10,
-            strand: Strand::Positive,
-            direction: Direction::Descending,
-        }
-    );
 
     Ok(())
 }

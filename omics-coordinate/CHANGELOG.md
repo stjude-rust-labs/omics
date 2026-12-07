@@ -22,9 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added coordinate-pair `TryFrom` support for `Interval<S>` so localized
   endpoints still compose through `TryInto`
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
-* Added `Interval::try_from_parts` for building an interval from an existing
-  `Contig`, `Strand`, and `Span` while sharing the contig allocation
-  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Added `Interval::span` and `Interval::into_span`
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Added the `interval::Error::Contig` and `interval::Error::Span` variants
@@ -37,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `Interval::try_new` now takes a contig, a strand, and a `(start, end)` pair,
   as in `Interval::<Interbase>::try_new("seq0", "-", (20, 10))`. This breaks
   callers that passed two coordinates. Use `Interval::try_from((start, end))`
-  for coordinates and `Interval::try_from_parts` for a prebuilt `Span`
+  for coordinates
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Removed `NonsensicalError::NegativelySized`, added
   `Error::DirectionMismatch`, and now report invalid strand and span direction
