@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `"AT"`. `small::KindError` gains a `From<Infallible>` implementation to
   support this
   ([#26](https://github.com/stjude-rust-labs/omics/pull/26)).
+* Added a copy-number tier with strandless regions stored as ascending
+  interbase `Span`s, typed absolute `Count` observations, required reference
+  `Ploidy` on every `Variant`, canonical `contig:start-end(i):copies/ploidy`
+  serialization, reference-relative `Change` classification, and strict
+  base-2 and base-10 logarithmic conversions
+  ([#20](https://github.com/stjude-rust-labs/omics/pull/20)).
 
 ## 0.4.0 - 11-15-2026
 

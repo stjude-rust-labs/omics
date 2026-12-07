@@ -65,7 +65,8 @@ following features are included and are top-level goals of the project.
   polymers (e.g., DNA, RNA).
 - **Variation (`omics::variation`).** Facilities for expressing small sequence
   variants, including single nucleotide variants (SNVs), multi-nucleotide
-  variants (MNVs), insertions, deletions, and deletion-insertions (delins).
+  variants (MNVs), insertions, deletions, and deletion-insertions (delins), as
+  well as adjacency-defined structural variants and copy-number variants.
 
 ## 🖥️ Development
 

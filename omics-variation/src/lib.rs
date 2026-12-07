@@ -1,4 +1,4 @@
-//! Sequence and structural variants.
+//! Sequence, copy-number, and structural variants.
 //!
 //! `omics-variation` represents genomic changes that can be written as a
 //! reference allele and an alternate allele at one locus. This covers single
@@ -16,6 +16,13 @@
 //! insertions, inversions, tandem duplications, and translocations. A
 //! structural variant derives its [`structural::Kind`] from breakend geometry
 //! rather than storing it.
+//!
+//! The [`copy_number`] module models strandless copy-number observations over
+//! ascending interbase [`Span`](omics_coordinate::Span)s with typed absolute
+//! counts and required reference ploidy as part of variant identity. Unlike
+//! [`structural`], a copy-number variant records an observed count over an
+//! interval, carries the reference ploidy that interprets that count, and does
+//! not encode a breakpoint adjacency.
 //!
 //! ```
 //! use omics_molecule::polymer::dna;
@@ -44,9 +51,59 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
+//! ```
+//! use omics_coordinate::Span;
+//! use omics_coordinate::system::Interbase;
+//! use omics_variation::copy_number::Change;
+//! use omics_variation::copy_number::Ploidy;
+//! use omics_variation::copy_number::Variant;
+//!
+//! let span = Span::<Interbase>::try_new(100, 200)?;
+//!
+//! let reference = Variant::try_new("seq0", span, 2, Ploidy::DIPLOID)?;
+//! assert_eq!(reference.count().get(), reference.ploidy().get());
+//! assert_eq!(reference.change(), Change::Reference);
+//!
+//! let variant = Variant::try_new("seq0", span, 3, Ploidy::DIPLOID)?;
+//! assert_eq!(variant.change(), Change::Gain);
+//!
+//! let log2 = variant.log2();
+//! let log10 = variant.log10();
+//!
+//! assert_eq!(
+//!     Variant::try_from_log2("seq0", span, log2, Ploidy::DIPLOID)?,
+//!     variant
+//! );
+//! assert_eq!(
+//!     Variant::try_from_log10("seq0", span, log10, Ploidy::DIPLOID)?,
+//!     variant
+//! );
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! ```
+//! use omics_variation::copy_number::Variant;
+//!
+//! let variant = "seq0:100-200(i):3/2".parse::<Variant>()?;
+//! assert_eq!(variant.count().get(), 3);
+//! assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! ```
+//! use omics_variation::copy_number::Count;
+//! use omics_variation::copy_number::Ploidy;
+//!
+//! let count = Count::new(3);
+//! let log2 = count.log2(Ploidy::DIPLOID);
+//!
+//! assert_eq!(Count::try_from_log2(log2, Ploidy::DIPLOID)?, count);
+//! # Ok::<(), omics_variation::copy_number::LogarithmicError>(())
+//! ```
+//!
 //! # Variant strings
 //!
-//! The crate uses a compact, crate-local string format:
+//! The crate uses a compact, crate-local string format.
 //!
 //! ```text
 //! contig:[strand:]position(system):reference:alternate
@@ -111,7 +168,8 @@
 //!
 //! let variant = "seq0:+:100(i):.:AT".parse::<Variant<dna::Nucleotide>>()?;
 //! let Variant::Insertion(insertion) = variant else {
-//!     unreachable!("the empty reference allele classifies as an insertion");
+//!     // SAFETY: an empty reference allele always classifies as an insertion.
+//!     unreachable!();
 //! };
 //!
 //! let interval = insertion.interbase_interval();
@@ -175,6 +233,7 @@ use omics_molecule::compound::Nucleotide;
 use omics_molecule::sequence::Sequence;
 use thiserror::Error;
 
+pub mod copy_number;
 pub mod small;
 pub mod structural;
 
@@ -747,6 +806,7 @@ mod tests {
 
     #[test]
     fn it_reports_reference_and_alternate_intervals() {
+        // SAFETY: this canonical insertion parses successfully.
         let insertion = "seq0:+:100(i):.:AT"
             .parse::<Variant<dna::Nucleotide>>()
             .unwrap();
@@ -754,6 +814,7 @@ mod tests {
             insertion.reference_interval(),
             VariantInterval::Interbase(_)
         ));
+        // SAFETY: insertions always expose an alternate interval.
         match insertion.alternate_interval().unwrap() {
             VariantInterval::Base(interval) => {
                 assert_eq!(interval.start().position().get(), 101);
@@ -762,6 +823,7 @@ mod tests {
             VariantInterval::Interbase(_) => panic!("expected base alternate interval"),
         }
 
+        // SAFETY: this canonical deletion parses successfully.
         let deletion = "seq0:+:100(b):AT:."
             .parse::<Variant<dna::Nucleotide>>()
             .unwrap();
@@ -769,6 +831,7 @@ mod tests {
             deletion.reference_interval(),
             VariantInterval::Base(_)
         ));
+        // SAFETY: deletions always expose an alternate interval.
         match deletion.alternate_interval().unwrap() {
             VariantInterval::Interbase(interval) => {
                 assert_eq!(interval.start().position().get(), 99);
@@ -797,12 +860,10 @@ mod tests {
     }
 
     fn normalized(input: &str) -> String {
-        input
-            .parse::<Variant<dna::Nucleotide>>()
-            .unwrap()
-            .normalize()
-            .unwrap()
-            .to_string()
+        // SAFETY: this helper only receives canonical small-variant strings.
+        let variant = input.parse::<Variant<dna::Nucleotide>>().unwrap();
+        // SAFETY: these test inputs normalize without overflowing coordinates.
+        variant.normalize().unwrap().to_string()
     }
 
     #[test]
@@ -820,9 +881,11 @@ mod tests {
     #[test]
     fn it_collapses_to_an_insertion_at_the_correct_boundary() {
         // `A:AT` at base 100 inserts `T` after base 100 -> interbase 100.
+        // SAFETY: this canonical delins parses successfully.
         let variant = "seq0:+:100(b):A:AT"
             .parse::<Variant<dna::Nucleotide>>()
             .unwrap();
+        // SAFETY: this test case normalizes without overflowing coordinates.
         let normalized = variant.normalize().unwrap();
         assert_eq!(normalized.kind(), Kind::Insertion);
         assert_eq!(normalized.to_string(), "seq0:+:100(i):.:T");
@@ -836,9 +899,11 @@ mod tests {
 
     #[test]
     fn it_collapses_delins_to_a_deletion() {
+        // SAFETY: this canonical delins parses successfully.
         let variant = "seq0:+:100(b):ATG:AG"
             .parse::<Variant<dna::Nucleotide>>()
             .unwrap();
+        // SAFETY: this test case normalizes without overflowing coordinates.
         let normalized = variant.normalize().unwrap();
         assert_eq!(normalized.kind(), Kind::Deletion);
         assert_eq!(normalized.to_string(), "seq0:+:101(b):T:.");
@@ -850,11 +915,10 @@ mod tests {
     }
 
     fn normalized_kind_and_string(input: &str) -> (Kind, String) {
-        let normalized = input
-            .parse::<Variant<dna::Nucleotide>>()
-            .unwrap()
-            .normalize()
-            .unwrap();
+        // SAFETY: this helper only receives canonical small-variant strings.
+        let variant = input.parse::<Variant<dna::Nucleotide>>().unwrap();
+        // SAFETY: these test inputs normalize without overflowing coordinates.
+        let normalized = variant.normalize().unwrap();
         (normalized.kind(), normalized.to_string())
     }
 
