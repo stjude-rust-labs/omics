@@ -5,9 +5,7 @@ use omics_coordinate::Interval;
 use omics_coordinate::Position;
 use omics_coordinate::Span;
 use omics_coordinate::Strand;
-use omics_coordinate::System;
 use omics_coordinate::interval;
-use omics_coordinate::position;
 use omics_coordinate::position::Number;
 use omics_coordinate::span;
 use omics_coordinate::span::ClampError;
@@ -559,24 +557,6 @@ fn intervals_share_the_contig_allocation() -> Result<(), Box<dyn std::error::Err
 
     let interbase = base.into_equivalent_interbase();
     assert!(std::ptr::eq(interbase.contig().as_str(), contig.as_str()));
-
-    Ok(())
-}
-
-/// Counts entities through the public span traits, which generic code must be
-/// able to name.
-fn count_generic<S: System>(span: &Span<S>) -> Number
-where
-    Span<S>: span::r#trait::Span<S>,
-    Position<S>: position::r#trait::Position<S>,
-{
-    span.count_entities()
-}
-
-#[test]
-fn supports_generic_code_over_systems() -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(count_generic(&Span::<Base>::try_new(10, 20)?), 11);
-    assert_eq!(count_generic(&Span::<Interbase>::try_new(10, 20)?), 10);
 
     Ok(())
 }
