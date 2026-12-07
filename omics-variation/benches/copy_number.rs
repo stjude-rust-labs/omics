@@ -7,18 +7,21 @@ use criterion::criterion_group;
 use criterion::criterion_main;
 use omics_coordinate::Span;
 use omics_coordinate::system::Interbase;
-use omics_variation::CopyNumberCount;
-use omics_variation::CopyNumberPloidy;
-use omics_variation::CopyNumberVariant;
+use omics_variation::copy_number::Change;
+use omics_variation::copy_number::Count;
+use omics_variation::copy_number::LogarithmicError;
+use omics_variation::copy_number::LogarithmicVariantError;
+use omics_variation::copy_number::Ploidy;
+use omics_variation::copy_number::Variant;
 
 /// A canonical copy-number variant fixture.
 const VARIANT: &str = "seq0:100-200(i):3/2";
 
 /// The observed copy count used by the logarithmic benchmarks.
-const COUNT: CopyNumberCount = CopyNumberCount::new(3);
+const COUNT: Count = Count::new(3);
 
 /// The reference ploidy used by the variant benchmarks.
-const PLOIDY: CopyNumberPloidy = CopyNumberPloidy::DIPLOID;
+const PLOIDY: Ploidy = Ploidy::DIPLOID;
 
 /// Builds the canonical copy-number fixture span.
 fn span() -> Span<Interbase> {
@@ -29,8 +32,8 @@ fn span() -> Span<Interbase> {
 }
 
 /// Constructs the canonical copy-number fixture.
-fn construct_variant() -> CopyNumberVariant {
-    match CopyNumberVariant::try_new(
+fn construct_variant() -> Variant {
+    match Variant::try_new(
         black_box("seq0"),
         black_box(span()),
         black_box(3),
@@ -43,10 +46,8 @@ fn construct_variant() -> CopyNumberVariant {
 
 /// Constructs the canonical copy-number fixture from a base-2 logarithmic
 /// ratio.
-fn construct_variant_from_log2(
-    value: f64,
-) -> Result<CopyNumberVariant, omics_variation::copy_number::LogarithmicVariantError> {
-    CopyNumberVariant::try_from_log2(
+fn construct_variant_from_log2(value: f64) -> Result<Variant, LogarithmicVariantError> {
+    Variant::try_from_log2(
         black_box("seq0"),
         black_box(span()),
         black_box(value),
@@ -56,10 +57,8 @@ fn construct_variant_from_log2(
 
 /// Constructs the canonical copy-number fixture from a base-10 logarithmic
 /// ratio.
-fn construct_variant_from_log10(
-    value: f64,
-) -> Result<CopyNumberVariant, omics_variation::copy_number::LogarithmicVariantError> {
-    CopyNumberVariant::try_from_log10(
+fn construct_variant_from_log10(value: f64) -> Result<Variant, LogarithmicVariantError> {
+    Variant::try_from_log10(
         black_box("seq0"),
         black_box(span()),
         black_box(value),
@@ -68,7 +67,7 @@ fn construct_variant_from_log10(
 }
 
 /// Parses the canonical copy-number fixture.
-fn parse_variant(input: &str) -> CopyNumberVariant {
+fn parse_variant(input: &str) -> Variant {
     match input.parse() {
         Ok(variant) => variant,
         Err(err) => panic!("benchmark fixture failed to parse; {err}"),
@@ -76,47 +75,43 @@ fn parse_variant(input: &str) -> CopyNumberVariant {
 }
 
 /// Displays a copy-number variant.
-fn display_variant(variant: &CopyNumberVariant) -> String {
+fn display_variant(variant: &Variant) -> String {
     black_box(variant).to_string()
 }
 
 /// Classifies a copy-number variant against its stored ploidy.
-fn classify_change(variant: &CopyNumberVariant) -> omics_variation::CopyNumberChange {
+fn classify_change(variant: &Variant) -> Change {
     black_box(variant).change()
 }
 
 /// Gets the base-2 logarithmic ratio from a copy-number variant.
-fn variant_log2(variant: &CopyNumberVariant) -> f64 {
+fn variant_log2(variant: &Variant) -> f64 {
     black_box(variant).log2()
 }
 
 /// Gets the base-10 logarithmic ratio from a copy-number variant.
-fn variant_log10(variant: &CopyNumberVariant) -> f64 {
+fn variant_log10(variant: &Variant) -> f64 {
     black_box(variant).log10()
 }
 
 /// Converts an absolute count into a base-2 logarithmic ratio.
-fn to_log2(count: CopyNumberCount) -> f64 {
+fn to_log2(count: Count) -> f64 {
     black_box(count).log2(PLOIDY)
 }
 
 /// Converts an absolute count into a base-10 logarithmic ratio.
-fn to_log10(count: CopyNumberCount) -> f64 {
+fn to_log10(count: Count) -> f64 {
     black_box(count).log10(PLOIDY)
 }
 
 /// Converts a base-2 logarithmic ratio into an absolute count.
-fn from_log2(
-    value: f64,
-) -> Result<CopyNumberCount, omics_variation::copy_number::LogarithmicError> {
-    CopyNumberCount::try_from_log2(black_box(value), PLOIDY)
+fn from_log2(value: f64) -> Result<Count, LogarithmicError> {
+    Count::try_from_log2(black_box(value), PLOIDY)
 }
 
 /// Converts a base-10 logarithmic ratio into an absolute count.
-fn from_log10(
-    value: f64,
-) -> Result<CopyNumberCount, omics_variation::copy_number::LogarithmicError> {
-    CopyNumberCount::try_from_log10(black_box(value), PLOIDY)
+fn from_log10(value: f64) -> Result<Count, LogarithmicError> {
+    Count::try_from_log10(black_box(value), PLOIDY)
 }
 
 /// Registers copy-number construction benchmarks.

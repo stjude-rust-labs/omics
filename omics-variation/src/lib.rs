@@ -19,12 +19,10 @@
 //!
 //! The [`copy_number`] module models strandless copy-number observations over
 //! ascending interbase [`Span`](omics_coordinate::Span)s with typed absolute
-//! counts and required reference ploidy as part of variant identity. Top-level
-//! aliases such as [`CopyNumberVariant`] keep these types available alongside
-//! [`Variant`] and [`StructuralVariant`]. Unlike [`structural`], a copy-number
-//! variant records an observed count over an interval, carries the reference
-//! ploidy that interprets that count, and does not encode a breakpoint
-//! adjacency.
+//! counts and required reference ploidy as part of variant identity. Unlike
+//! [`structural`], a copy-number variant records an observed count over an
+//! interval, carries the reference ploidy that interprets that count, and does
+//! not encode a breakpoint adjacency.
 //!
 //! ```
 //! use omics_molecule::polymer::dna;
@@ -56,53 +54,50 @@
 //! ```
 //! use omics_coordinate::Span;
 //! use omics_coordinate::system::Interbase;
-//! use omics_variation::CopyNumberChange;
-//! use omics_variation::CopyNumberPloidy;
-//! use omics_variation::CopyNumberVariant;
+//! use omics_variation::copy_number::Change;
+//! use omics_variation::copy_number::Ploidy;
+//! use omics_variation::copy_number::Variant;
 //!
 //! let span = Span::<Interbase>::try_new(100, 200)?;
 //!
-//! let reference = CopyNumberVariant::try_new("seq0", span, 2, CopyNumberPloidy::DIPLOID)?;
+//! let reference = Variant::try_new("seq0", span, 2, Ploidy::DIPLOID)?;
 //! assert_eq!(reference.count().get(), reference.ploidy().get());
-//! assert_eq!(reference.change(), CopyNumberChange::Reference);
+//! assert_eq!(reference.change(), Change::Reference);
 //!
-//! let variant = CopyNumberVariant::try_new("seq0", span, 3, CopyNumberPloidy::DIPLOID)?;
-//! assert_eq!(variant.change(), CopyNumberChange::Gain);
+//! let variant = Variant::try_new("seq0", span, 3, Ploidy::DIPLOID)?;
+//! assert_eq!(variant.change(), Change::Gain);
 //!
 //! let log2 = variant.log2();
 //! let log10 = variant.log10();
 //!
 //! assert_eq!(
-//!     CopyNumberVariant::try_from_log2("seq0", span, log2, CopyNumberPloidy::DIPLOID)?,
+//!     Variant::try_from_log2("seq0", span, log2, Ploidy::DIPLOID)?,
 //!     variant
 //! );
 //! assert_eq!(
-//!     CopyNumberVariant::try_from_log10("seq0", span, log10, CopyNumberPloidy::DIPLOID)?,
+//!     Variant::try_from_log10("seq0", span, log10, Ploidy::DIPLOID)?,
 //!     variant
 //! );
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ```
-//! use omics_variation::CopyNumberVariant;
+//! use omics_variation::copy_number::Variant;
 //!
-//! let variant = "seq0:100-200(i):3/2".parse::<CopyNumberVariant>()?;
+//! let variant = "seq0:100-200(i):3/2".parse::<Variant>()?;
 //! assert_eq!(variant.count().get(), 3);
 //! assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ```
-//! use omics_variation::CopyNumberCount;
-//! use omics_variation::CopyNumberPloidy;
+//! use omics_variation::copy_number::Count;
+//! use omics_variation::copy_number::Ploidy;
 //!
-//! let count = CopyNumberCount::new(3);
-//! let log2 = count.log2(CopyNumberPloidy::DIPLOID);
+//! let count = Count::new(3);
+//! let log2 = count.log2(Ploidy::DIPLOID);
 //!
-//! assert_eq!(
-//!     CopyNumberCount::try_from_log2(log2, CopyNumberPloidy::DIPLOID)?,
-//!     count
-//! );
+//! assert_eq!(Count::try_from_log2(log2, Ploidy::DIPLOID)?, count);
 //! # Ok::<(), omics_variation::copy_number::LogarithmicError>(())
 //! ```
 //!
@@ -242,14 +237,6 @@ pub mod copy_number;
 pub mod small;
 pub mod structural;
 
-/// The top-level alias for a copy-number change.
-pub use copy_number::Change as CopyNumberChange;
-/// The top-level alias for a typed copy-number count.
-pub use copy_number::Count as CopyNumberCount;
-/// The top-level alias for a typed copy-number ploidy.
-pub use copy_number::Ploidy as CopyNumberPloidy;
-/// The top-level alias for a copy-number variant.
-pub use copy_number::Variant as CopyNumberVariant;
 /// The small-variant module, retained at its historical path.
 pub use small as variant;
 use small::Alteration;

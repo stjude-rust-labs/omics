@@ -4,10 +4,6 @@ use omics_coordinate::Span;
 use omics_coordinate::position::Number;
 use omics_coordinate::system::Base;
 use omics_coordinate::system::Interbase;
-use omics_variation::CopyNumberChange;
-use omics_variation::CopyNumberCount;
-use omics_variation::CopyNumberPloidy;
-use omics_variation::CopyNumberVariant;
 use omics_variation::copy_number::Change;
 use omics_variation::copy_number::Count;
 use omics_variation::copy_number::Error;
@@ -22,57 +18,6 @@ use omics_variation::copy_number::Variant;
 fn span(start: Number, end: Number) -> Span<Interbase> {
     // SAFETY: interbase spans accept every start and end position.
     Span::try_new(start, end).unwrap()
-}
-
-#[test]
-fn imports_top_level_copy_number_aliases() {
-    let reference =
-        CopyNumberVariant::try_new("seq0", span(100, 200), 2, CopyNumberPloidy::DIPLOID);
-    // SAFETY: the constructor is expected to accept this valid contig, span,
-    // and reference ploidy where the count equals the stored ploidy.
-    let reference = reference.unwrap();
-    let variant = CopyNumberVariant::try_new("seq0", span(100, 200), 3, CopyNumberPloidy::DIPLOID);
-    // SAFETY: the constructor is expected to accept this valid contig, span,
-    // and ploidy.
-    let variant = variant.unwrap();
-    let count = variant.count();
-    let log2 = variant.log2();
-    let log10 = variant.log10();
-    let parsed = "seq0:100-200(i):3/2".parse::<CopyNumberVariant>();
-    // SAFETY: the canonical top-level alias form contains a valid region,
-    // count, and reference ploidy.
-    let parsed = parsed.unwrap();
-
-    assert_eq!(count, CopyNumberCount::new(3));
-    assert_eq!(reference.count().get(), reference.ploidy().get());
-    assert_eq!(reference.change(), CopyNumberChange::Reference);
-    assert_eq!(variant.ploidy(), CopyNumberPloidy::DIPLOID);
-    let count_from_log2 = CopyNumberCount::try_from_log2(log2, CopyNumberPloidy::DIPLOID);
-    // SAFETY: `log2(3 / 2)` round-trips to the original typed copy-number
-    // count.
-    let count_from_log2 = count_from_log2.unwrap();
-    let count_from_log10 = CopyNumberCount::try_from_log10(log10, CopyNumberPloidy::DIPLOID);
-    // SAFETY: `log10(3 / 2)` round-trips to the original typed copy-number
-    // count.
-    let count_from_log10 = count_from_log10.unwrap();
-    let variant_from_log2 =
-        CopyNumberVariant::try_from_log2("seq0", span(100, 200), log2, CopyNumberPloidy::DIPLOID);
-    // SAFETY: `log2(3 / 2)` round-trips to the original top-level copy-number
-    // variant.
-    let variant_from_log2 = variant_from_log2.unwrap();
-    let variant_from_log10 =
-        CopyNumberVariant::try_from_log10("seq0", span(100, 200), log10, CopyNumberPloidy::DIPLOID);
-    // SAFETY: `log10(3 / 2)` round-trips to the original top-level copy-number
-    // variant.
-    let variant_from_log10 = variant_from_log10.unwrap();
-
-    assert_eq!(count_from_log2, count);
-    assert_eq!(count_from_log10, count);
-    assert_eq!(variant.change(), CopyNumberChange::Gain);
-    assert_eq!(parsed, variant);
-    assert_eq!(variant_from_log2, variant);
-    assert_eq!(variant_from_log10, variant);
-    assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
 }
 
 #[test]
