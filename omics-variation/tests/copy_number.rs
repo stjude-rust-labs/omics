@@ -2,6 +2,7 @@
 
 use omics_coordinate::Span;
 use omics_coordinate::position::Number;
+use omics_coordinate::system::Base;
 use omics_coordinate::system::Interbase;
 use omics_variation::CopyNumberChange;
 use omics_variation::CopyNumberCount;
@@ -281,6 +282,23 @@ fn classifies_loss_reference_gain_and_complete_loss() {
     assert_eq!(gain.change(), Change::Gain);
     assert_eq!(complete_loss.count(), Count::new(0));
     assert_eq!(complete_loss.change(), Change::Loss);
+}
+
+#[test]
+fn accepts_spans_converted_from_base_coordinates() -> Result<(), Box<dyn std::error::Error>> {
+    let segment = Span::<Base>::try_new(101, 200)?.into_equivalent_interbase();
+    let single_base = Span::<Base>::try_new(150, 150)?.into_equivalent_interbase();
+
+    assert_eq!(
+        Variant::try_new("seq0", segment, 3, Ploidy::DIPLOID)?,
+        Variant::try_new("seq0", span(100, 200), 3, Ploidy::DIPLOID)?
+    );
+    assert_eq!(
+        Variant::try_new("seq0", single_base, 1, Ploidy::DIPLOID)?.to_string(),
+        "seq0:149-150(i):1/2"
+    );
+
+    Ok(())
 }
 
 #[test]

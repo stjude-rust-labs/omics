@@ -329,6 +329,26 @@ impl Variant {
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
+    ///
+    /// Coordinates from 1-based, closed sources such as SEG files or a VCF
+    /// `POS` and `END` describe an in-base span. Convert that span with
+    /// [`Span::into_equivalent_interbase`] rather than passing its numbers to
+    /// an interbase span directly.
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Base;
+    /// use omics_variation::copy_number::Ploidy;
+    /// use omics_variation::copy_number::Variant;
+    ///
+    /// // A segment over bases 101 through 200 in 1-based, closed coordinates.
+    /// let span = Span::<Base>::try_new(101, 200)?.into_equivalent_interbase();
+    /// let variant = Variant::try_new("seq0", span, 3, Ploidy::DIPLOID)?;
+    ///
+    /// assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_new(
         contig: impl TryInto<Contig, Error = contig::Error>,
         span: Span<Interbase>,
