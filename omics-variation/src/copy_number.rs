@@ -118,8 +118,7 @@ pub struct Ploidy(NonZeroU32);
 
 impl Ploidy {
     /// The diploid baseline.
-    // SAFETY: `2` is nonzero.
-    pub const DIPLOID: Self = Self(unsafe { NonZeroU32::new_unchecked(2) });
+    pub const DIPLOID: Self = Self(NonZeroU32::new(2).unwrap());
     /// The haploid baseline.
     pub const HAPLOID: Self = Self(NonZeroU32::MIN);
 
