@@ -390,6 +390,94 @@ fn accepts_large_count_log10_round_trips() {
 }
 
 #[test]
+fn round_trips_every_small_count_across_ploidies() {
+    // Reconstructing a count from its logarithm lands slightly above the true
+    // count for some values and slightly below it for others, so this sweep
+    // fails if the conversion floors, truncates, or takes the ceiling instead
+    // of rounding to the nearest count.
+    for ploidy in 1..=8 {
+        // SAFETY: every ploidy in this range is nonzero.
+        let ploidy = Ploidy::try_new(ploidy).unwrap();
+
+        for count in 0..=10_000 {
+            let count = Count::new(count);
+            let log2 = count.log2(ploidy);
+            let log10 = count.log10(ploidy);
+
+            assert_eq!(Count::try_from_log2(log2, ploidy), Ok(count));
+            assert_eq!(Count::try_from_log10(log10, ploidy), Ok(count));
+        }
+    }
+}
+
+#[test]
+fn rejects_measured_logarithmic_ratios() {
+    // These measured ratios sit near three copies at diploid ploidy but are not
+    // the logarithm of any count, so they are rejected rather than rounded.
+    assert_eq!(
+        Count::try_from_log2(0.58, Ploidy::DIPLOID),
+        Err(LogarithmicError::NonIntegral)
+    );
+    assert_eq!(
+        Count::try_from_log10(0.17, Ploidy::DIPLOID),
+        Err(LogarithmicError::NonIntegral)
+    );
+    assert_eq!(
+        Variant::try_from_log2("seq0", 100, 200, 0.58, Ploidy::DIPLOID),
+        Err(LogarithmicVariantError::Logarithmic(
+            LogarithmicError::NonIntegral,
+        ))
+    );
+    assert_eq!(
+        Variant::try_from_log10("seq0", 100, 200, 0.17, Ploidy::DIPLOID),
+        Err(LogarithmicVariantError::Logarithmic(
+            LogarithmicError::NonIntegral,
+        ))
+    );
+}
+
+#[test]
+fn rejects_counts_halfway_between_integers() {
+    for copies in [1.5_f64, 2.5, 3.5] {
+        let ratio = copies / 2.0;
+
+        assert_eq!(
+            Count::try_from_log2(ratio.log2(), Ploidy::DIPLOID),
+            Err(LogarithmicError::NonIntegral)
+        );
+        assert_eq!(
+            Count::try_from_log10(ratio.log10(), Ploidy::DIPLOID),
+            Err(LogarithmicError::NonIntegral)
+        );
+    }
+}
+
+#[test]
+fn distinguishes_fractional_counts_below_and_above_one_copy() {
+    // A fractional count that rounds to zero copies is an underflow, while one
+    // that rounds to a positive count is non-integral.
+    let below_one = 0.3_f64 / 2.0;
+    let above_one = 1.3_f64 / 2.0;
+
+    assert_eq!(
+        Count::try_from_log2(below_one.log2(), Ploidy::DIPLOID),
+        Err(LogarithmicError::Underflow)
+    );
+    assert_eq!(
+        Count::try_from_log10(below_one.log10(), Ploidy::DIPLOID),
+        Err(LogarithmicError::Underflow)
+    );
+    assert_eq!(
+        Count::try_from_log2(above_one.log2(), Ploidy::DIPLOID),
+        Err(LogarithmicError::NonIntegral)
+    );
+    assert_eq!(
+        Count::try_from_log10(above_one.log10(), Ploidy::DIPLOID),
+        Err(LogarithmicError::NonIntegral)
+    );
+}
+
+#[test]
 fn accepts_negative_infinity_and_tolerant_rounding() {
     // SAFETY: negative infinity is defined to round-trip to zero copies.
     let zero_from_log2 = Count::try_from_log2(f64::NEG_INFINITY, Ploidy::DIPLOID).unwrap();
