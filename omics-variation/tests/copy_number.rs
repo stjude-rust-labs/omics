@@ -17,19 +17,19 @@ use omics_variation::copy_number::Variant;
 #[test]
 fn imports_top_level_copy_number_aliases() {
     let reference = CopyNumberVariant::try_new("seq0", 100, 200, 2, CopyNumberPloidy::DIPLOID);
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // reference ploidy where the count equals the stored ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and reference ploidy where the count equals the stored ploidy.
     let reference = reference.unwrap();
     let variant = CopyNumberVariant::try_new("seq0", 100, 200, 3, CopyNumberPloidy::DIPLOID);
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and ploidy.
     let variant = variant.unwrap();
     let count = variant.count();
     let log2 = variant.log2();
     let log10 = variant.log10();
     let parsed = "seq0:100-200(i):3/2".parse::<CopyNumberVariant>();
-    // SAFETY: the canonical top-level alias form contains a valid region, count,
-    // and reference ploidy.
+    // SAFETY: the canonical top-level alias form contains a valid region,
+    // count, and reference ploidy.
     let parsed = parsed.unwrap();
 
     assert_eq!(count, CopyNumberCount::new(3));
@@ -37,10 +37,12 @@ fn imports_top_level_copy_number_aliases() {
     assert_eq!(reference.change(), CopyNumberChange::Reference);
     assert_eq!(variant.ploidy(), CopyNumberPloidy::DIPLOID);
     let count_from_log2 = CopyNumberCount::try_from_log2(log2, CopyNumberPloidy::DIPLOID);
-    // SAFETY: `log2(3 / 2)` round-trips to the original typed copy-number count.
+    // SAFETY: `log2(3 / 2)` round-trips to the original typed copy-number
+    // count.
     let count_from_log2 = count_from_log2.unwrap();
     let count_from_log10 = CopyNumberCount::try_from_log10(log10, CopyNumberPloidy::DIPLOID);
-    // SAFETY: `log10(3 / 2)` round-trips to the original typed copy-number count.
+    // SAFETY: `log10(3 / 2)` round-trips to the original typed copy-number
+    // count.
     let count_from_log10 = count_from_log10.unwrap();
     let variant_from_log2 =
         CopyNumberVariant::try_from_log2("seq0", 100, 200, log2, CopyNumberPloidy::DIPLOID);
@@ -81,9 +83,11 @@ fn converts_exact_counts_to_and_from_logarithmic_ratios() {
     let log2 = (1.5_f64).log2();
     let log10 = (1.5_f64).log10();
 
-    // SAFETY: `log2(3 / 2)` maps exactly back to three copies at diploid ploidy.
+    // SAFETY: `log2(3 / 2)` maps exactly back to three copies at diploid
+    // ploidy.
     let from_log2 = Count::try_from_log2(log2, Ploidy::DIPLOID).unwrap();
-    // SAFETY: `log10(3 / 2)` maps exactly back to three copies at diploid ploidy.
+    // SAFETY: `log10(3 / 2)` maps exactly back to three copies at diploid
+    // ploidy.
     let from_log10 = Count::try_from_log10(log10, Ploidy::DIPLOID).unwrap();
 
     assert_eq!(from_log2, count);
@@ -94,8 +98,8 @@ fn converts_exact_counts_to_and_from_logarithmic_ratios() {
 
 #[test]
 fn stores_reference_ploidy_and_derives_change() {
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // diploid ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and diploid ploidy.
     let variant = Variant::try_new("seq0", 100, 200, 3, Ploidy::DIPLOID).unwrap();
 
     assert_eq!(variant.contig().as_str(), "seq0");
@@ -119,8 +123,8 @@ fn constructs_variants_from_exact_logarithmic_ratios() {
     // SAFETY: `4` is a valid nonzero ploidy.
     let tetraploid = Ploidy::try_new(4).unwrap();
     let tetraploid_log2 = Variant::try_from_log2("seq0", 500, 600, (1.5_f64).log2(), tetraploid);
-    // SAFETY: `log2(6 / 4)` must reconstruct six copies while preserving tetraploid
-    // identity.
+    // SAFETY: `log2(6 / 4)` must reconstruct six copies while preserving
+    // tetraploid identity.
     let tetraploid_log2 = tetraploid_log2.unwrap();
 
     assert_eq!(diploid_log2.count(), Count::new(3));
@@ -210,13 +214,13 @@ fn rejects_invalid_contigs_in_logarithmic_variant_construction() {
 
 #[test]
 fn reference_ploidy_participates_in_identity() {
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // diploid ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and diploid ploidy.
     let diploid = Variant::try_new("seq0", 100, 200, 3, Ploidy::DIPLOID).unwrap();
     // SAFETY: `3` is a valid nonzero ploidy.
     let triploid_ploidy = Ploidy::try_new(3).unwrap();
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // triploid ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and triploid ploidy.
     let triploid = Variant::try_new("seq0", 100, 200, 3, triploid_ploidy).unwrap();
 
     assert_ne!(diploid, triploid);
@@ -226,8 +230,8 @@ fn reference_ploidy_participates_in_identity() {
 fn round_trips_a_non_diploid_variant_through_the_canonical_form() {
     // SAFETY: `4` is a valid nonzero ploidy.
     let tetraploid = Ploidy::try_new(4).unwrap();
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // tetraploid ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and tetraploid ploidy.
     let variant = Variant::try_new("seq0", 100, 200, 3, tetraploid).unwrap();
     let rendered = variant.to_string();
 
@@ -241,14 +245,14 @@ fn round_trips_a_non_diploid_variant_through_the_canonical_form() {
 
 #[test]
 fn classifies_loss_reference_gain_and_complete_loss() {
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // diploid ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and diploid ploidy.
     let loss = Variant::try_new("seq0", 100, 200, 1, Ploidy::DIPLOID).unwrap();
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // diploid ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and diploid ploidy.
     let reference = Variant::try_new("seq0", 100, 200, 2, Ploidy::DIPLOID).unwrap();
-    // SAFETY: the constructor is expected to accept this valid contig, span, and
-    // diploid ploidy.
+    // SAFETY: the constructor is expected to accept this valid contig, span,
+    // and diploid ploidy.
     let gain = Variant::try_new("seq0", 100, 200, 3, Ploidy::DIPLOID).unwrap();
     // SAFETY: the constructor is expected to accept a complete copy loss with a
     // valid diploid ploidy.
@@ -283,8 +287,8 @@ fn parses_and_displays_the_canonical_form() {
 
 #[test]
 fn round_trips_a_variant_whose_contig_contains_separators() {
-    // SAFETY: the constructor is expected to accept this non-empty contig, span,
-    // and diploid ploidy.
+    // SAFETY: the constructor is expected to accept this non-empty contig,
+    // span, and diploid ploidy.
     let variant = Variant::try_new("assembly:chr:1", 100, 200, 3, Ploidy::DIPLOID).unwrap();
     let rendered = variant.to_string();
 
@@ -366,8 +370,8 @@ fn accepts_a_maximum_count_log2_round_trip_within_tolerance() {
     let max_count = Count::new(u32::MAX);
     let log2 = max_count.log2(Ploidy::DIPLOID);
 
-    // SAFETY: a logarithmic round trip from a valid maximum count must reconstruct
-    // the same count.
+    // SAFETY: a logarithmic round trip from a valid maximum count must
+    // reconstruct the same count.
     let round_trip = Count::try_from_log2(log2, Ploidy::DIPLOID).unwrap();
 
     assert_eq!(round_trip, max_count);
