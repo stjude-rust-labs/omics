@@ -424,7 +424,9 @@
 //! contig and strand. Intervals are always closed _with respect to their
 //! comprising coordinates_. When you already have localized endpoints,
 //! `Interval::try_from((start, end))` builds the span and validates that both
-//! coordinates share the same genomic context.
+//! coordinates share the same genomic context. When you already hold a
+//! [`Contig`] and [`Strand`], [`Interval::try_from_parts`] attaches them to a
+//! span without copying the contig name.
 //!
 //! The following figure illustrates this concept using the notation described
 //! in [the position section of the docs](#positions).

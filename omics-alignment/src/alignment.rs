@@ -220,8 +220,8 @@ impl Alignment {
         let moved = pointer.move_forward(length);
         debug_assert!(moved, "movement already validated by Alignment::try_new");
 
-        // SAFETY: the proof above guarantees the endpoints have compatible context and
-        // direction.
+        // SAFETY: the proof above guarantees the endpoints have compatible
+        // context and direction.
         Interval::try_from((start, pointer.clone())).unwrap()
     }
 }

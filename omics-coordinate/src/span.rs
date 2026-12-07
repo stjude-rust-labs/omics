@@ -21,6 +21,15 @@ pub mod interbase;
 /// The separator between a span start and end position.
 const SPAN_SEPARATOR: &str = "-";
 
+const _: () = {
+    /// A function to ensure that types are `Copy`.
+    const fn is_copy<T: Copy>() {}
+
+    // Spans hold two positions, so they should be as cheap to pass around.
+    is_copy::<Span<Interbase>>();
+    is_copy::<Span<Base>>();
+};
+
 /// A direction along a coordinate system.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Direction {
@@ -102,42 +111,45 @@ pub enum ClampError {
 /// A result with a span clamping error.
 pub type ClampResult<T> = std::result::Result<T, ClampError>;
 
-/// An error from building a span from raw numbers.
-#[derive(Error, Debug, PartialEq, Eq)]
-pub enum Error {
-    /// The start position is invalid.
-    #[error("invalid span start position")]
-    Start(#[source] position::Error),
-
-    /// The end position is invalid.
-    #[error("invalid span end position")]
-    End(#[source] position::Error),
-}
-
-/// A result with a span construction error.
-pub type Result<T> = std::result::Result<T, Error>;
-
-/// An error from parsing a span string.
+/// A parsing error related to a span.
 #[derive(Error, Debug, PartialEq, Eq)]
 pub enum ParseError {
-    /// The string does not have the expected shape.
-    #[error("invalid span format `{0}`")]
-    Format(String),
+    /// The string does not have the `start-end` shape.
+    #[error("invalid span format: {value}")]
+    Format {
+        /// The value that was attempted to be parsed.
+        value: String,
+    },
+}
+
+/// A [`Result`](std::result::Result) with a [`ParseError`].
+pub type ParseResult<T> = std::result::Result<T, ParseError>;
+
+/// An error related to a span.
+#[derive(Error, Debug, PartialEq, Eq)]
+pub enum Error {
+    /// A parse error.
+    #[error("parse error: {0}")]
+    Parse(#[from] ParseError),
 
     /// The start position is invalid.
-    #[error("invalid span start position")]
+    #[error("invalid span start position: {0}")]
     Start(#[source] position::Error),
 
     /// The end position is invalid.
-    #[error("invalid span end position")]
+    #[error("invalid span end position: {0}")]
     End(#[source] position::Error),
 }
 
-/// A result with a span parsing error.
-pub type ParseResult<T> = std::result::Result<T, ParseError>;
+/// A [`Result`](std::result::Result) with an [`Error`](enum@Error).
+pub type Result<T> = std::result::Result<T, Error>;
 
-/// Internal trait definitions for span operations.
-mod r#trait {
+/// Traits related to a span.
+///
+/// These traits carry the behavior that differs between coordinate systems.
+/// They are public so that generic code over `S: System` can name them in
+/// bounds.
+pub mod r#trait {
     use super::*;
 
     /// Trait for creating positions from numeric values within coordinate
@@ -174,8 +186,12 @@ impl r#trait::PositionForSpan<Interbase> for Position<Interbase> {
     }
 }
 
-/// A span with a typed coordinate system.
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+/// Directed geometry between two positions in one coordinate system.
+///
+/// A span keeps its endpoints in the order they were given and derives its
+/// [`Direction`] by comparing them. It carries no contig or strand. Attach
+/// those with [`Interval`](crate::Interval) when the genomic context is known.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct Span<S: System> {
     /// The start position of this span.
     start: Position<S>,
@@ -188,6 +204,32 @@ where
     Position<S>: r#trait::PositionForSpan<S>,
 {
     /// Creates a span from start and end numbers.
+    ///
+    /// The endpoints may be in any order. Equal endpoints form a stationary
+    /// span.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Start`] or [`Error::End`] when an endpoint is not a
+    /// valid position in the coordinate system, such as `0` for in-base
+    /// positions.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::span::Error;
+    /// use omics_coordinate::system::Base;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(0, 10)?;
+    /// assert_eq!(span.to_string(), "0-10");
+    ///
+    /// // In-base positions start at one.
+    /// assert!(matches!(Span::<Base>::try_new(0, 10), Err(Error::Start(_))));
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_new(start: Number, end: Number) -> Result<Self> {
         let start = <Position<S> as r#trait::PositionForSpan<S>>::try_new_position(start)
             .map_err(Error::Start)?;
@@ -203,21 +245,80 @@ where
     Position<S>: position::r#trait::Position<S>,
 {
     /// Returns the start position.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(20, 10)?;
+    /// assert_eq!(span.start().get(), 20);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn start(&self) -> &Position<S> {
         &self.start
     }
 
     /// Returns the end position.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(20, 10)?;
+    /// assert_eq!(span.end().get(), 10);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn end(&self) -> &Position<S> {
         &self.end
     }
 
-    /// Consumes the span into both positions.
+    /// Consumes the span and returns its start and end positions.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let (start, end) = Span::<Interbase>::try_new(20, 10)?.into_positions();
+    /// assert_eq!((start.get(), end.get()), (20, 10));
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn into_positions(self) -> (Position<S>, Position<S>) {
         (self.start, self.end)
     }
 
-    /// Returns the direction from start to end.
+    /// Returns the direction from the start to the end.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::span::Direction;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// assert_eq!(
+    ///     Span::<Interbase>::try_new(10, 20)?.direction(),
+    ///     Direction::Ascending
+    /// );
+    /// assert_eq!(
+    ///     Span::<Interbase>::try_new(10, 10)?.direction(),
+    ///     Direction::Stationary
+    /// );
+    /// assert_eq!(
+    ///     Span::<Interbase>::try_new(20, 10)?.direction(),
+    ///     Direction::Descending
+    /// );
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn direction(&self) -> Direction {
         match self.start.cmp(&self.end) {
             Ordering::Less => Direction::Ascending,
@@ -226,7 +327,19 @@ where
         }
     }
 
-    /// Returns a span with swapped endpoints.
+    /// Returns the span with its start and end swapped.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(10, 20)?;
+    /// assert_eq!(span.reversed(), Span::<Interbase>::try_new(20, 10)?);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     #[must_use = "this method returns a new span"]
     pub fn reversed(self) -> Self {
         let (start, end) = self.into_positions();
@@ -238,6 +351,24 @@ where
     }
 
     /// Returns whether the span contains the given position.
+    ///
+    /// Both endpoints are included in either direction. A stationary span
+    /// contains only its single position.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Position;
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(20, 10)?;
+    /// assert!(span.contains_position(&Position::new(10)));
+    /// assert!(span.contains_position(&Position::new(20)));
+    /// assert!(!span.contains_position(&Position::new(21)));
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn contains_position(&self, position: &Position<S>) -> bool {
         match self.direction() {
             Direction::Ascending => self.start <= *position && *position <= self.end,
@@ -246,13 +377,49 @@ where
         }
     }
 
-    /// Returns the offset of a position from the start of the span.
+    /// Returns how far a position lies from the start of the span.
+    ///
+    /// The offset is measured in the span's direction of travel, so it is
+    /// never negative. Returns [`None`] when the span does not contain the
+    /// position.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Position;
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(20, 10)?;
+    /// assert_eq!(span.position_offset(&Position::new(18)), Some(2));
+    /// assert_eq!(span.position_offset(&Position::new(9)), None);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn position_offset(&self, position: &Position<S>) -> Option<Number> {
         self.contains_position(position)
             .then(|| self.start.distance_unchecked(position))
     }
 
     /// Returns the position at an offset from the start of the span.
+    ///
+    /// The offset is applied in the span's direction of travel. Returns
+    /// [`None`] when the resulting position falls outside the span or the
+    /// coordinate system.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Position;
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(20, 10)?;
+    /// assert_eq!(span.position_at_offset(2), Some(Position::new(18)));
+    /// assert_eq!(span.position_at_offset(11), None);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn position_at_offset(&self, offset: Number) -> Option<Position<S>> {
         let position = match self.direction() {
             Direction::Ascending => self.start.checked_add(offset)?,
@@ -264,7 +431,34 @@ where
         self.contains_position(&position).then_some(position)
     }
 
-    /// Clamps this span by another span.
+    /// Clamps this span to the overlap with another span.
+    ///
+    /// A stationary span is compatible with spans in either direction. The
+    /// result runs in the direction of `self`, except that an overlap of a
+    /// single position is stationary. This happens when the operand is
+    /// stationary or when the spans only touch at one endpoint.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ClampError::DirectionMismatch`] when one span ascends and the
+    /// other descends, and [`ClampError::Disjoint`] when the spans do not
+    /// overlap.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let span = Span::<Interbase>::try_new(20, 10)?;
+    /// let operand = Span::<Interbase>::try_new(18, 5)?;
+    /// assert_eq!(span.clamp(operand)?, Span::<Interbase>::try_new(18, 10)?);
+    ///
+    /// let ascending = Span::<Interbase>::try_new(10, 20)?;
+    /// assert!(span.clamp(ascending).is_err());
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     #[must_use = "this method returns a new span"]
     pub fn clamp(self, operand: Self) -> ClampResult<Self> {
         let original_direction = self.direction();
@@ -313,17 +507,72 @@ where
     Span<S>: r#trait::Span<S>,
     Position<S>: position::r#trait::Position<S>,
 {
-    /// Returns whether the span contains the given entity.
+    /// Returns whether the span contains the in-base entity at the given
+    /// position.
+    ///
+    /// In-base spans contain every entity from the start to the end,
+    /// inclusive. Interbase spans contain the entities between their
+    /// boundaries, so an ascending interbase span `start-end` contains the
+    /// entities after `start` through `end`, and a stationary interbase span
+    /// contains none.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Position;
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Base;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let base = Span::<Base>::try_new(10, 20)?;
+    /// assert!(base.contains_entity(&Position::<Base>::try_new(10)?));
+    ///
+    /// let interbase = Span::<Interbase>::try_new(10, 20)?;
+    /// assert!(!interbase.contains_entity(&Position::<Base>::try_new(10)?));
+    /// assert!(interbase.contains_entity(&Position::<Base>::try_new(11)?));
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn contains_entity(&self, position: &Position<Base>) -> bool {
         <Self as r#trait::Span<S>>::contains_entity(self, position)
     }
 
     /// Counts the entities contained in the span.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Base;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// assert_eq!(Span::<Base>::try_new(10, 20)?.count_entities(), 11);
+    /// assert_eq!(Span::<Interbase>::try_new(20, 10)?.count_entities(), 10);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn count_entities(&self) -> Number {
         <Self as r#trait::Span<S>>::count_entities(self)
     }
 
     /// Returns whether the span contains no entities.
+    ///
+    /// Only stationary interbase spans are empty. They mark a boundary
+    /// between entities, such as the site of an insertion. In-base spans
+    /// always contain at least one entity.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Base;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// assert!(Span::<Interbase>::try_new(10, 10)?.is_empty());
+    /// assert!(!Span::<Base>::try_new(10, 10)?.is_empty());
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn is_empty(&self) -> bool {
         <Self as r#trait::Span<S>>::is_empty(self)
     }
@@ -348,16 +597,18 @@ impl<S: System> FromStr for Span<S>
 where
     Position<S>: position::r#trait::Position<S>,
 {
-    type Err = ParseError;
+    type Err = Error;
 
-    fn from_str(s: &str) -> ParseResult<Self> {
+    fn from_str(s: &str) -> Result<Self> {
         let (start, end) = s
             .split_once(SPAN_SEPARATOR)
             .filter(|(_, end)| !end.contains(SPAN_SEPARATOR))
-            .ok_or_else(|| ParseError::Format(s.to_owned()))?;
+            .ok_or_else(|| ParseError::Format {
+                value: s.to_owned(),
+            })?;
 
-        let start = start.parse::<Position<S>>().map_err(ParseError::Start)?;
-        let end = end.parse::<Position<S>>().map_err(ParseError::End)?;
+        let start = start.parse::<Position<S>>().map_err(Error::Start)?;
+        let end = end.parse::<Position<S>>().map_err(Error::End)?;
 
         Ok(Self { start, end })
     }

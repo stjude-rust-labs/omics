@@ -147,8 +147,17 @@ pub enum Error {
     Coordinate(#[from] coordinate::Error),
 
     /// The span direction does not agree with the strand.
-    #[error("span direction `{direction}` is incompatible with strand `{strand}`")]
+    #[error(
+        "span `{start}-{end}` has direction `{direction}`, which is incompatible with strand \
+         `{strand}`"
+    )]
     DirectionMismatch {
+        /// The start position of the span.
+        start: Number,
+
+        /// The end position of the span.
+        end: Number,
+
         /// The interval strand.
         strand: Strand,
 
@@ -171,6 +180,15 @@ pub enum Error {
     /// A position error.
     #[error("position error: {0}")]
     Position(#[from] position::Error),
+
+    /// A span error.
+    ///
+    /// No function in this crate returns this variant. It exists so that `?`
+    /// converts a [`span::Error`] in functions that return an interval
+    /// [`Result`]. Parsing an interval reports span problems as
+    /// [`Error::Parse`] or [`Error::Position`] instead.
+    #[error("span error: {0}")]
+    Span(#[from] span::Error),
 
     /// A strand error.
     #[error("strand error: {0}")]
@@ -228,10 +246,15 @@ where
     /// Positive strands accept ascending and stationary spans. Negative
     /// strands accept descending and stationary spans.
     ///
+    /// If you already hold a [`Contig`] and a [`Strand`], use
+    /// [`Interval::try_from_parts`] instead so the interval shares the
+    /// contig's allocation.
+    ///
     /// # Errors
     ///
-    /// Returns [`Error::DirectionMismatch`] when the span direction does not
-    /// agree with the strand.
+    /// Returns [`Error::Contig`] or [`Error::Strand`] when the contig or
+    /// strand is invalid, and [`Error::DirectionMismatch`] when the span
+    /// direction does not agree with the strand.
     ///
     /// # Examples
     ///
@@ -256,8 +279,52 @@ where
     ) -> Result<Self> {
         let contig = contig.try_into()?;
         let strand = strand.try_into()?;
+
+        Self::try_from_parts(contig, strand, span)
+    }
+
+    /// Creates an interval from an existing contig, strand, and directed span.
+    ///
+    /// The interval shares the contig's allocation, so this is the cheapest
+    /// way to build an interval from values taken from another coordinate or
+    /// interval.
+    ///
+    /// Positive strands accept ascending and stationary spans. Negative
+    /// strands accept descending and stationary spans.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::DirectionMismatch`] when the span direction does not
+    /// agree with the strand.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Coordinate;
+    /// use omics_coordinate::Interval;
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let coordinate = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
+    /// let span = Span::<Interbase>::try_new(10, 20)?;
+    ///
+    /// let interval =
+    ///     Interval::try_from_parts(coordinate.contig().clone(), coordinate.strand(), span)?;
+    /// assert_eq!(interval.to_string(), "seq0:+:10-20");
+    ///
+    /// // A descending span does not fit the positive strand.
+    /// let descending = Span::<Interbase>::try_new(20, 10)?;
+    /// assert!(
+    ///     Interval::try_from_parts(coordinate.contig().clone(), coordinate.strand(), descending)
+    ///         .is_err()
+    /// );
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_from_parts(contig: Contig, strand: Strand, span: Span<S>) -> Result<Self> {
+        let direction = span.direction();
         let compatible = matches!(
-            (strand, span.direction()),
+            (strand, direction),
             (
                 Strand::Positive,
                 Direction::Ascending | Direction::Stationary
@@ -269,8 +336,10 @@ where
 
         if !compatible {
             return Err(Error::DirectionMismatch {
+                start: span.start().get(),
+                end: span.end().get(),
                 strand,
-                direction: span.direction(),
+                direction,
             });
         }
 
@@ -472,11 +541,37 @@ where
     }
 
     /// Returns the directed span.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Interval;
+    /// use omics_coordinate::span::Direction;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let interval = "seq0:-:20-10".parse::<Interval<Interbase>>()?;
+    /// assert_eq!(interval.span().direction(), Direction::Descending);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn span(&self) -> &Span<S> {
         &self.span
     }
 
     /// Consumes the interval and returns its directed span.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Interval;
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// let interval = "seq0:-:20-10".parse::<Interval<Interbase>>()?;
+    /// assert_eq!(interval.into_span(), Span::<Interbase>::try_new(20, 10)?);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn into_span(self) -> Span<S> {
         self.span
     }
@@ -893,7 +988,8 @@ where
                 strand,
             }),
             span::ClampError::DirectionMismatch { .. } => {
-                // SAFETY: intervals on one strand always have compatible span directions.
+                // SAFETY: intervals on one strand always have compatible span
+                // directions.
                 unreachable!()
             }
         })?;
@@ -1115,13 +1211,9 @@ where
             }));
         }
 
-        let strand = match start_strand {
-            Strand::Positive => "+",
-            Strand::Negative => "-",
-        };
         let span = Span::from((start_position, end_position));
 
-        Self::try_new(start_contig.as_str(), strand, span)
+        Self::try_from_parts(start_contig, start_strand, span)
     }
 }
 
@@ -1165,19 +1257,15 @@ where
             })
         })?;
         let strand = strand.parse::<Strand>().map_err(Error::Strand)?;
-        let strand = match strand {
-            Strand::Positive => "+",
-            Strand::Negative => "-",
-        };
 
         let span = positions.parse::<Span<S>>().map_err(|error| match error {
-            span::ParseError::Format(_) => Error::Parse(ParseError::Format {
+            span::Error::Parse(_) => Error::Parse(ParseError::Format {
                 value: s.to_owned(),
             }),
-            span::ParseError::Start(error) | span::ParseError::End(error) => Error::Position(error),
+            span::Error::Start(error) | span::Error::End(error) => Error::Position(error),
         })?;
 
-        Interval::try_new(contig.as_str(), strand, span)
+        Interval::try_from_parts(contig, strand, span)
     }
 }
 
@@ -1256,6 +1344,8 @@ mod tests {
         assert_eq!(
             err,
             Error::DirectionMismatch {
+                start: 10,
+                end: 0,
                 strand: Strand::Positive,
                 direction: Direction::Descending,
             }
@@ -1263,7 +1353,7 @@ mod tests {
 
         assert_eq!(
             err.to_string(),
-            "span direction `descending` is incompatible with strand `+`"
+            "span `10-0` has direction `descending`, which is incompatible with strand `+`"
         );
 
         //===================//
@@ -1278,6 +1368,8 @@ mod tests {
         assert_eq!(
             err,
             Error::DirectionMismatch {
+                start: 0,
+                end: 10,
                 strand: Strand::Negative,
                 direction: Direction::Ascending,
             }
@@ -1285,7 +1377,7 @@ mod tests {
 
         assert_eq!(
             err.to_string(),
-            "span direction `ascending` is incompatible with strand `-`"
+            "span `0-10` has direction `ascending`, which is incompatible with strand `-`"
         );
     }
 

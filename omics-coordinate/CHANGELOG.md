@@ -9,20 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* Added `Span<S>` and `span::Direction` for context-free directed geometry.
+* Added `Span<S>` and `span::Direction` for context-free directed geometry,
+  with public `span::r#trait` traits so generic code can name the bounds on
+  `Span` methods
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Added system-specific span emptiness and entity-count semantics, including
-  empty interbase spans for boundary events.
+  empty interbase spans for boundary events
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Added coordinate-pair `TryFrom` support for `Interval<S>` so localized
-  endpoints still compose through `TryInto`.
+  endpoints still compose through `TryInto`
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added `Interval::try_from_parts` for building an interval from an existing
+  `Contig`, `Strand`, and `Span` while sharing the contig allocation
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added `Interval::span` and `Interval::into_span`
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* Added the `interval::Error::Contig` and `interval::Error::Span` variants
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 
 ### Changed
 
-* `Interval` now stores its geometry as a `Span<S>`.
+* `Interval` now stores its geometry as a `Span<S>`
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * `Interval::try_new` now takes `(contig, strand, span)`, which breaks callers
-  that previously constructed intervals from separate endpoint inputs.
+  that previously constructed intervals from separate endpoint inputs. Use
+  `Interval::try_from((start, end))` to build an interval from two coordinates
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Removed `NonsensicalError::NegativelySized`, added
   `Error::DirectionMismatch`, and now report invalid strand and span direction
-  combinations with the typed direction error.
+  combinations with the typed direction error. The error names the span's
+  endpoints. Code that matched `Error::Nonsensical(_)` to catch reversed
+  endpoints must now match `Error::DirectionMismatch` instead
+  ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 
 ## 0.5.0 - 11-15-2026
 

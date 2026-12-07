@@ -150,12 +150,8 @@ impl Interval {
         let (contig, strand, start) = start.into_parts();
         let (_, _, end) = end.into_parts();
         let span = Span::from((start, end));
-        let strand = match strand {
-            crate::Strand::Positive => "+",
-            crate::Strand::Negative => "-",
-        };
 
-        crate::interval::Interval::<Base>::try_new(contig.as_str(), strand, span).ok()
+        crate::interval::Interval::<Base>::try_from_parts(contig, strand, span).ok()
     }
 }
 
@@ -203,8 +199,8 @@ mod tests {
             create_coordinate(contig, strand, start),
             create_coordinate(contig, strand, end),
         ));
-        // SAFETY: the test helper receives endpoints compatible with the requested
-        // strand.
+        // SAFETY: the test helper receives endpoints compatible with the
+        // requested strand.
         interval.unwrap()
     }
 
