@@ -2,11 +2,9 @@
 
 use omics_coordinate::Coordinate;
 use omics_coordinate::Interval;
-use omics_coordinate::coordinate;
 use omics_coordinate::system::Base;
 use omics_coordinate::system::Interbase;
 use omics_molecule::compound::Nucleotide;
-use omics_molecule::sequence;
 use omics_molecule::sequence::Sequence;
 
 use crate::small::Alteration;
@@ -35,6 +33,9 @@ impl<N: Nucleotide> Variant<N> {
     /// Attempts to create a new insertion from an interbase coordinate and the
     /// inserted bases.
     ///
+    /// The `coordinate` is a [`Coordinate`] or a string such as `"seq0:+:100"`,
+    /// and the `alternate` is a [`Sequence`] or a string such as `"AT"`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -45,10 +46,29 @@ impl<N: Nucleotide> Variant<N> {
     /// assert_eq!(variant.alternate().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_new(
-        coordinate: impl TryInto<Coordinate<Interbase>, Error = coordinate::Error>,
-        alternate: impl TryInto<Sequence<N>, Error = sequence::ParseError>,
-    ) -> Result<Self, KindError> {
+    ///
+    /// Existing values can be passed directly.
+    ///
+    /// ```
+    /// use omics_coordinate::Coordinate;
+    /// use omics_coordinate::system::Interbase;
+    /// use omics_molecule::polymer::dna::Nucleotide;
+    /// use omics_molecule::sequence::Sequence;
+    /// use omics_variation::variant::insertion::Variant;
+    ///
+    /// let coordinate = "seq0:+:100".parse::<Coordinate<Interbase>>()?;
+    /// let alternate = "AT".parse::<Sequence<Nucleotide>>()?;
+    ///
+    /// let variant = Variant::try_new(coordinate, alternate)?;
+    /// assert_eq!(variant, Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_new<C, A>(coordinate: C, alternate: A) -> Result<Self, KindError>
+    where
+        C: TryInto<Coordinate<Interbase>>,
+        A: TryInto<Sequence<N>>,
+        KindError: From<C::Error> + From<A::Error>,
+    {
         let coordinate = coordinate.try_into()?;
         let alternate = alternate.try_into()?;
         let alteration = Alteration::try_new(Sequence::new(Vec::new()), alternate)?;

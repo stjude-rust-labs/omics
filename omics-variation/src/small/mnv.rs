@@ -2,11 +2,9 @@
 
 use omics_coordinate::Coordinate;
 use omics_coordinate::Interval;
-use omics_coordinate::coordinate;
 use omics_coordinate::position::Number;
 use omics_coordinate::system::Base;
 use omics_molecule::compound::Nucleotide;
-use omics_molecule::sequence;
 use omics_molecule::sequence::Sequence;
 
 use crate::small::Alteration;
@@ -39,6 +37,9 @@ impl<N: Nucleotide> Variant<N> {
     /// Attempts to create a new MNV from a coordinate and the reference and
     /// alternate bases.
     ///
+    /// The `coordinate` is a [`Coordinate`] or a string such as `"seq0:+:100"`,
+    /// and each allele is a [`Sequence`] or a string such as `"AT"`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -49,11 +50,34 @@ impl<N: Nucleotide> Variant<N> {
     /// assert_eq!(variant.reference().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_new(
-        coordinate: impl TryInto<Coordinate<Base>, Error = coordinate::Error>,
-        reference: impl TryInto<Sequence<N>, Error = sequence::ParseError>,
-        alternate: impl TryInto<Sequence<N>, Error = sequence::ParseError>,
-    ) -> Result<Self, KindError> {
+    ///
+    /// Existing values can be passed directly.
+    ///
+    /// ```
+    /// use omics_coordinate::Coordinate;
+    /// use omics_coordinate::system::Base;
+    /// use omics_molecule::polymer::dna::Nucleotide;
+    /// use omics_molecule::sequence::Sequence;
+    /// use omics_variation::variant::mnv::Variant;
+    ///
+    /// let coordinate = "seq0:+:100".parse::<Coordinate<Base>>()?;
+    /// let reference = "AT".parse::<Sequence<Nucleotide>>()?;
+    /// let alternate = "GC".parse::<Sequence<Nucleotide>>()?;
+    ///
+    /// let variant = Variant::try_new(coordinate, reference, alternate)?;
+    /// assert_eq!(
+    ///     variant,
+    ///     Variant::<Nucleotide>::try_new("seq0:+:100", "AT", "GC")?
+    /// );
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_new<C, R, A>(coordinate: C, reference: R, alternate: A) -> Result<Self, KindError>
+    where
+        C: TryInto<Coordinate<Base>>,
+        R: TryInto<Sequence<N>>,
+        A: TryInto<Sequence<N>>,
+        KindError: From<C::Error> + From<R::Error> + From<A::Error>,
+    {
         let coordinate = coordinate.try_into()?;
         let reference = reference.try_into()?;
         let alternate = alternate.try_into()?;
