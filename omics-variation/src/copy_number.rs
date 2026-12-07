@@ -80,13 +80,7 @@ impl Count {
             return Err(LogarithmicError::PositiveInfinity);
         }
 
-        let copies = f64::from(ploidy.get()) * base.powf(value);
-
-        if copies == 0.0 {
-            return Err(LogarithmicError::Underflow);
-        }
-
-        let rounded = copies.round();
+        let rounded = (f64::from(ploidy.get()) * base.powf(value)).round();
         if rounded == 0.0 {
             return Err(LogarithmicError::Underflow);
         }
