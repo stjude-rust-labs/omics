@@ -1,5 +1,7 @@
 //! Intervals.
 
+use std::convert::Infallible;
+
 use omics_core::VARIANT_SEPARATOR;
 use thiserror::Error;
 
@@ -195,6 +197,12 @@ pub enum Error {
     Strand(#[from] strand::Error),
 }
 
+impl From<Infallible> for Error {
+    fn from(value: Infallible) -> Self {
+        match value {}
+    }
+}
+
 /// A [`Result`](std::result::Result) with an [`Error`](enum@Error).
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -237,12 +245,18 @@ where
     Interval<S>: r#trait::Interval<S>,
     Position<S>: position::r#trait::Position<S>,
 {
-    /// Creates an interval from a contig, a strand, and a `(start, end)` span.
+    /// Creates an interval from a contig, a strand, and a span.
     ///
-    /// This is the simplest way to write an interval. Name the coordinate
+    /// Each argument is either an existing value or something that converts
+    /// into one. The `contig` is a [`Contig`] or a name such as `"seq0"`, the
+    /// `strand` is a [`Strand`] or `"+"` or `"-"`, and the `span` is a
+    /// [`Span<S>`](Span) or a `(start, end)` pair of positions.
+    ///
+    /// A pair is the simplest way to write an interval. Name the coordinate
     /// system on `Interval`, or import an alias such as
     /// [`interval::interbase::Interval`](crate::interval::interbase::Interval),
-    /// because a pair of numbers does not say which system it is in.
+    /// because a pair of numbers does not say which system it is in. A
+    /// [`Span`] already carries its system.
     ///
     /// Positive strands accept ascending and stationary spans. Negative
     /// strands accept descending and stationary spans.
@@ -272,11 +286,32 @@ where
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_new(
-        contig: impl TryInto<Contig, Error = contig::Error>,
-        strand: impl TryInto<Strand, Error = strand::Error>,
-        span: impl TryInto<Span<S>, Error = span::Error>,
-    ) -> Result<Self> {
+    ///
+    /// Existing values can be passed directly, including a span converted
+    /// from another coordinate system.
+    ///
+    /// ```
+    /// use omics_coordinate::Contig;
+    /// use omics_coordinate::Interval;
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::Strand;
+    /// use omics_coordinate::system::Base;
+    ///
+    /// let contig = Contig::try_new("seq0")?;
+    /// let span = Span::<Base>::try_new(11, 20)?.into_equivalent_interbase();
+    ///
+    /// let interval = Interval::try_new(contig, Strand::Positive, span)?;
+    /// assert_eq!(interval.to_string(), "seq0:+:10-20");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_new<C, T, U>(contig: C, strand: T, span: U) -> Result<Self>
+    where
+        C: TryInto<Contig>,
+        T: TryInto<Strand>,
+        U: TryInto<Span<S>>,
+        Error: From<C::Error> + From<T::Error> + From<U::Error>,
+    {
         let contig = contig.try_into()?;
         let strand = strand.try_into()?;
         let span = span.try_into()?;
@@ -1328,6 +1363,41 @@ mod tests {
             err.to_string(),
             "span `0-10` has direction `ascending`, which is incompatible with strand `-`"
         );
+    }
+
+    #[test]
+    fn try_new_accepts_existing_and_convertible_values() -> Result<()> {
+        let contig = Contig::try_new("seq0")?;
+        let span = Span::<Interbase>::try_new(10, 20)?;
+        assert_eq!(
+            Interval::try_new(contig, Strand::Positive, span)?,
+            Interval::<Interbase>::try_new("seq0", "+", (10, 20))?
+        );
+
+        let span = Span::<Base>::try_new(20, 10)?;
+        assert_eq!(
+            Interval::try_new("seq0", "-", span)?,
+            Interval::<Base>::try_new("seq0", "-", (20, 10))?
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn try_new_rejects_a_span_that_conflicts_with_the_strand() -> Result<()> {
+        let span = Span::<Interbase>::try_new(10, 20)?;
+
+        assert_eq!(
+            Interval::try_new("seq0", "-", span),
+            Err(Error::DirectionMismatch {
+                start: 10,
+                end: 20,
+                strand: Strand::Negative,
+                direction: Direction::Ascending,
+            })
+        );
+
+        Ok(())
     }
 
     #[test]
