@@ -1,5 +1,8 @@
 #![expect(missing_docs, reason = "integration tests do not need crate docs")]
 
+use omics_coordinate::Span;
+use omics_coordinate::position::Number;
+use omics_coordinate::system::Interbase;
 use omics_variation::CopyNumberChange;
 use omics_variation::CopyNumberCount;
 use omics_variation::CopyNumberPloidy;
@@ -14,13 +17,20 @@ use omics_variation::copy_number::Ploidy;
 use omics_variation::copy_number::PloidyError;
 use omics_variation::copy_number::Variant;
 
+/// Builds an interbase span for a test region.
+fn span(start: Number, end: Number) -> Span<Interbase> {
+    // SAFETY: interbase spans accept every start and end position.
+    Span::try_new(start, end).unwrap()
+}
+
 #[test]
 fn imports_top_level_copy_number_aliases() {
-    let reference = CopyNumberVariant::try_new("seq0", 100, 200, 2, CopyNumberPloidy::DIPLOID);
+    let reference =
+        CopyNumberVariant::try_new("seq0", span(100, 200), 2, CopyNumberPloidy::DIPLOID);
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and reference ploidy where the count equals the stored ploidy.
     let reference = reference.unwrap();
-    let variant = CopyNumberVariant::try_new("seq0", 100, 200, 3, CopyNumberPloidy::DIPLOID);
+    let variant = CopyNumberVariant::try_new("seq0", span(100, 200), 3, CopyNumberPloidy::DIPLOID);
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and ploidy.
     let variant = variant.unwrap();
@@ -45,12 +55,12 @@ fn imports_top_level_copy_number_aliases() {
     // count.
     let count_from_log10 = count_from_log10.unwrap();
     let variant_from_log2 =
-        CopyNumberVariant::try_from_log2("seq0", 100, 200, log2, CopyNumberPloidy::DIPLOID);
+        CopyNumberVariant::try_from_log2("seq0", span(100, 200), log2, CopyNumberPloidy::DIPLOID);
     // SAFETY: `log2(3 / 2)` round-trips to the original top-level copy-number
     // variant.
     let variant_from_log2 = variant_from_log2.unwrap();
     let variant_from_log10 =
-        CopyNumberVariant::try_from_log10("seq0", 100, 200, log10, CopyNumberPloidy::DIPLOID);
+        CopyNumberVariant::try_from_log10("seq0", span(100, 200), log10, CopyNumberPloidy::DIPLOID);
     // SAFETY: `log10(3 / 2)` round-trips to the original top-level copy-number
     // variant.
     let variant_from_log10 = variant_from_log10.unwrap();
@@ -100,11 +110,12 @@ fn converts_exact_counts_to_and_from_logarithmic_ratios() {
 fn stores_reference_ploidy_and_derives_change() {
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and diploid ploidy.
-    let variant = Variant::try_new("seq0", 100, 200, 3, Ploidy::DIPLOID).unwrap();
+    let variant = Variant::try_new("seq0", span(100, 200), 3, Ploidy::DIPLOID).unwrap();
 
     assert_eq!(variant.contig().as_str(), "seq0");
-    assert_eq!(variant.start().get(), 100);
-    assert_eq!(variant.end().get(), 200);
+    assert_eq!(variant.span(), span(100, 200));
+    assert_eq!(variant.span().start().get(), 100);
+    assert_eq!(variant.span().end().get(), 200);
     assert_eq!(variant.count(), Count::new(3));
     assert_eq!(variant.ploidy(), Ploidy::DIPLOID);
     assert_eq!(variant.change(), Change::Gain);
@@ -114,15 +125,17 @@ fn stores_reference_ploidy_and_derives_change() {
 
 #[test]
 fn constructs_variants_from_exact_logarithmic_ratios() {
-    let diploid_log2 = Variant::try_from_log2("seq0", 100, 200, (1.5_f64).log2(), Ploidy::DIPLOID);
+    let diploid_log2 =
+        Variant::try_from_log2("seq0", span(100, 200), (1.5_f64).log2(), Ploidy::DIPLOID);
     // SAFETY: `log2(3 / 2)` must reconstruct three copies at diploid ploidy.
     let diploid_log2 = diploid_log2.unwrap();
-    let haploid_log10 = Variant::try_from_log10("seq0", 300, 400, 0.0, Ploidy::HAPLOID);
+    let haploid_log10 = Variant::try_from_log10("seq0", span(300, 400), 0.0, Ploidy::HAPLOID);
     // SAFETY: `log10(1 / 1)` must reconstruct one copy at haploid ploidy.
     let haploid_log10 = haploid_log10.unwrap();
     // SAFETY: `4` is a valid nonzero ploidy.
     let tetraploid = Ploidy::try_new(4).unwrap();
-    let tetraploid_log2 = Variant::try_from_log2("seq0", 500, 600, (1.5_f64).log2(), tetraploid);
+    let tetraploid_log2 =
+        Variant::try_from_log2("seq0", span(500, 600), (1.5_f64).log2(), tetraploid);
     // SAFETY: `log2(6 / 4)` must reconstruct six copies while preserving
     // tetraploid identity.
     let tetraploid_log2 = tetraploid_log2.unwrap();
@@ -141,11 +154,11 @@ fn constructs_variants_from_exact_logarithmic_ratios() {
 #[test]
 fn constructs_logarithmic_variants_for_complete_copy_loss() {
     let zero_from_log2 =
-        Variant::try_from_log2("seq0", 100, 200, f64::NEG_INFINITY, Ploidy::DIPLOID);
+        Variant::try_from_log2("seq0", span(100, 200), f64::NEG_INFINITY, Ploidy::DIPLOID);
     // SAFETY: negative infinity is defined to map to zero copies.
     let zero_from_log2 = zero_from_log2.unwrap();
     let zero_from_log10 =
-        Variant::try_from_log10("seq0", 300, 400, f64::NEG_INFINITY, Ploidy::DIPLOID);
+        Variant::try_from_log10("seq0", span(300, 400), f64::NEG_INFINITY, Ploidy::DIPLOID);
     // SAFETY: negative infinity is defined to map to zero copies.
     let zero_from_log10 = zero_from_log10.unwrap();
 
@@ -159,8 +172,10 @@ fn constructs_logarithmic_variants_for_complete_copy_loss() {
 
 #[test]
 fn rejects_non_integral_logarithmic_variant_counts() {
-    let from_log2 = Variant::try_from_log2("seq0", 100, 200, (1.25_f64).log2(), Ploidy::DIPLOID);
-    let from_log10 = Variant::try_from_log10("seq0", 100, 200, (1.25_f64).log10(), Ploidy::DIPLOID);
+    let from_log2 =
+        Variant::try_from_log2("seq0", span(100, 200), (1.25_f64).log2(), Ploidy::DIPLOID);
+    let from_log10 =
+        Variant::try_from_log10("seq0", span(100, 200), (1.25_f64).log10(), Ploidy::DIPLOID);
 
     assert_eq!(
         from_log2,
@@ -180,13 +195,16 @@ fn rejects_non_integral_logarithmic_variant_counts() {
 fn rejects_overflow_and_underflow_in_logarithmic_variant_construction() {
     let overflow = Variant::try_from_log2(
         "seq0",
-        100,
-        200,
+        span(100, 200),
         ((f64::from(u32::MAX) + 1.0) / 2.0).log2(),
         Ploidy::DIPLOID,
     );
-    let underflow =
-        Variant::try_from_log10("seq0", 100, 200, (5e-301_f64).log10(), Ploidy::DIPLOID);
+    let underflow = Variant::try_from_log10(
+        "seq0",
+        span(100, 200),
+        (5e-301_f64).log10(),
+        Ploidy::DIPLOID,
+    );
 
     assert_eq!(
         overflow,
@@ -204,7 +222,7 @@ fn rejects_overflow_and_underflow_in_logarithmic_variant_construction() {
 
 #[test]
 fn rejects_invalid_contigs_in_logarithmic_variant_construction() {
-    let err = Variant::try_from_log2("", 100, 200, (1.5_f64).log2(), Ploidy::DIPLOID);
+    let err = Variant::try_from_log2("", span(100, 200), (1.5_f64).log2(), Ploidy::DIPLOID);
 
     assert!(matches!(
         err,
@@ -216,12 +234,12 @@ fn rejects_invalid_contigs_in_logarithmic_variant_construction() {
 fn reference_ploidy_participates_in_identity() {
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and diploid ploidy.
-    let diploid = Variant::try_new("seq0", 100, 200, 3, Ploidy::DIPLOID).unwrap();
+    let diploid = Variant::try_new("seq0", span(100, 200), 3, Ploidy::DIPLOID).unwrap();
     // SAFETY: `3` is a valid nonzero ploidy.
     let triploid_ploidy = Ploidy::try_new(3).unwrap();
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and triploid ploidy.
-    let triploid = Variant::try_new("seq0", 100, 200, 3, triploid_ploidy).unwrap();
+    let triploid = Variant::try_new("seq0", span(100, 200), 3, triploid_ploidy).unwrap();
 
     assert_ne!(diploid, triploid);
 }
@@ -232,7 +250,7 @@ fn round_trips_a_non_diploid_variant_through_the_canonical_form() {
     let tetraploid = Ploidy::try_new(4).unwrap();
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and tetraploid ploidy.
-    let variant = Variant::try_new("seq0", 100, 200, 3, tetraploid).unwrap();
+    let variant = Variant::try_new("seq0", span(100, 200), 3, tetraploid).unwrap();
     let rendered = variant.to_string();
 
     assert_eq!(rendered, "seq0:100-200(i):3/4");
@@ -247,16 +265,16 @@ fn round_trips_a_non_diploid_variant_through_the_canonical_form() {
 fn classifies_loss_reference_gain_and_complete_loss() {
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and diploid ploidy.
-    let loss = Variant::try_new("seq0", 100, 200, 1, Ploidy::DIPLOID).unwrap();
+    let loss = Variant::try_new("seq0", span(100, 200), 1, Ploidy::DIPLOID).unwrap();
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and diploid ploidy.
-    let reference = Variant::try_new("seq0", 100, 200, 2, Ploidy::DIPLOID).unwrap();
+    let reference = Variant::try_new("seq0", span(100, 200), 2, Ploidy::DIPLOID).unwrap();
     // SAFETY: the constructor is expected to accept this valid contig, span,
     // and diploid ploidy.
-    let gain = Variant::try_new("seq0", 100, 200, 3, Ploidy::DIPLOID).unwrap();
+    let gain = Variant::try_new("seq0", span(100, 200), 3, Ploidy::DIPLOID).unwrap();
     // SAFETY: the constructor is expected to accept a complete copy loss with a
     // valid diploid ploidy.
-    let complete_loss = Variant::try_new("seq0", 100, 200, 0, Ploidy::DIPLOID).unwrap();
+    let complete_loss = Variant::try_new("seq0", span(100, 200), 0, Ploidy::DIPLOID).unwrap();
 
     assert_eq!(loss.change(), Change::Loss);
     assert_eq!(reference.change(), Change::Reference);
@@ -268,11 +286,11 @@ fn classifies_loss_reference_gain_and_complete_loss() {
 #[test]
 fn rejects_empty_and_reversed_regions() {
     assert!(matches!(
-        Variant::try_new("seq0", 100, 100, 2, Ploidy::DIPLOID),
+        Variant::try_new("seq0", span(100, 100), 2, Ploidy::DIPLOID),
         Err(Error::EmptyRegion)
     ));
     assert!(matches!(
-        Variant::try_new("seq0", 200, 100, 2, Ploidy::DIPLOID),
+        Variant::try_new("seq0", span(200, 100), 2, Ploidy::DIPLOID),
         Err(Error::ReversedRegion)
     ));
 }
@@ -289,7 +307,7 @@ fn parses_and_displays_the_canonical_form() {
 fn round_trips_a_variant_whose_contig_contains_separators() {
     // SAFETY: the constructor is expected to accept this non-empty contig,
     // span, and diploid ploidy.
-    let variant = Variant::try_new("assembly:chr:1", 100, 200, 3, Ploidy::DIPLOID).unwrap();
+    let variant = Variant::try_new("assembly:chr:1", span(100, 200), 3, Ploidy::DIPLOID).unwrap();
     let rendered = variant.to_string();
 
     assert_eq!(rendered, "assembly:chr:1:100-200(i):3/2");
@@ -307,9 +325,20 @@ fn rejects_a_missing_interbase_qualifier() {
 }
 
 #[test]
-fn rejects_a_malformed_position_range() {
+fn rejects_a_malformed_span() {
     let err = "seq0:100200(i):3/2".parse::<Variant>().unwrap_err();
-    assert!(matches!(err, ParseError::Range { .. }));
+    assert!(matches!(err, ParseError::Span { region, .. } if region == "100200"));
+}
+
+#[test]
+fn rejects_a_span_with_an_invalid_position() {
+    let start = "seq0:abc-200(i):3/2".parse::<Variant>().unwrap_err();
+    let end = "seq0:100-(i):3/2".parse::<Variant>().unwrap_err();
+    let extra = "seq0:100-200-300(i):3/2".parse::<Variant>().unwrap_err();
+
+    assert!(matches!(start, ParseError::Span { region, .. } if region == "abc-200"));
+    assert!(matches!(end, ParseError::Span { region, .. } if region == "100-"));
+    assert!(matches!(extra, ParseError::Span { region, .. } if region == "100-200-300"));
 }
 
 #[test]
@@ -423,13 +452,13 @@ fn rejects_measured_logarithmic_ratios() {
         Err(LogarithmicError::NonIntegral)
     );
     assert_eq!(
-        Variant::try_from_log2("seq0", 100, 200, 0.58, Ploidy::DIPLOID),
+        Variant::try_from_log2("seq0", span(100, 200), 0.58, Ploidy::DIPLOID),
         Err(LogarithmicVariantError::Logarithmic(
             LogarithmicError::NonIntegral,
         ))
     );
     assert_eq!(
-        Variant::try_from_log10("seq0", 100, 200, 0.17, Ploidy::DIPLOID),
+        Variant::try_from_log10("seq0", span(100, 200), 0.17, Ploidy::DIPLOID),
         Err(LogarithmicVariantError::Logarithmic(
             LogarithmicError::NonIntegral,
         ))

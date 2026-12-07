@@ -5,6 +5,8 @@ use std::hint::black_box;
 use criterion::Criterion;
 use criterion::criterion_group;
 use criterion::criterion_main;
+use omics_coordinate::Span;
+use omics_coordinate::system::Interbase;
 use omics_variation::CopyNumberCount;
 use omics_variation::CopyNumberPloidy;
 use omics_variation::CopyNumberVariant;
@@ -18,12 +20,19 @@ const COUNT: CopyNumberCount = CopyNumberCount::new(3);
 /// The reference ploidy used by the variant benchmarks.
 const PLOIDY: CopyNumberPloidy = CopyNumberPloidy::DIPLOID;
 
+/// Builds the canonical copy-number fixture span.
+fn span() -> Span<Interbase> {
+    match Span::try_new(black_box(100), black_box(200)) {
+        Ok(span) => span,
+        Err(err) => panic!("benchmark fixture span failed to construct; {err}"),
+    }
+}
+
 /// Constructs the canonical copy-number fixture.
 fn construct_variant() -> CopyNumberVariant {
     match CopyNumberVariant::try_new(
         black_box("seq0"),
-        black_box(100),
-        black_box(200),
+        black_box(span()),
         black_box(3),
         black_box(PLOIDY),
     ) {
@@ -39,8 +48,7 @@ fn construct_variant_from_log2(
 ) -> Result<CopyNumberVariant, omics_variation::copy_number::LogarithmicVariantError> {
     CopyNumberVariant::try_from_log2(
         black_box("seq0"),
-        black_box(100),
-        black_box(200),
+        black_box(span()),
         black_box(value),
         black_box(PLOIDY),
     )
@@ -53,8 +61,7 @@ fn construct_variant_from_log10(
 ) -> Result<CopyNumberVariant, omics_variation::copy_number::LogarithmicVariantError> {
     CopyNumberVariant::try_from_log10(
         black_box("seq0"),
-        black_box(100),
-        black_box(200),
+        black_box(span()),
         black_box(value),
         black_box(PLOIDY),
     )

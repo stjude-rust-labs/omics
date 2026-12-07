@@ -17,13 +17,14 @@
 //! structural variant derives its [`structural::Kind`] from breakend geometry
 //! rather than storing it.
 //!
-//! The [`copy_number`] module models strandless, half-open copy-number
-//! observations with typed absolute counts and required reference ploidy as
-//! part of variant identity. Top-level aliases such as [`CopyNumberVariant`]
-//! keep these types available alongside [`Variant`] and
-//! [`StructuralVariant`]. Unlike [`structural`], a copy-number variant records
-//! an observed count over an interval, carries the reference ploidy that
-//! interprets that count, and does not encode a breakpoint adjacency.
+//! The [`copy_number`] module models strandless copy-number observations over
+//! ascending interbase [`Span`](omics_coordinate::Span)s with typed absolute
+//! counts and required reference ploidy as part of variant identity. Top-level
+//! aliases such as [`CopyNumberVariant`] keep these types available alongside
+//! [`Variant`] and [`StructuralVariant`]. Unlike [`structural`], a copy-number
+//! variant records an observed count over an interval, carries the reference
+//! ploidy that interprets that count, and does not encode a breakpoint
+//! adjacency.
 //!
 //! ```
 //! use omics_molecule::polymer::dna;
@@ -53,26 +54,30 @@
 //! ```
 //!
 //! ```
+//! use omics_coordinate::Span;
+//! use omics_coordinate::system::Interbase;
 //! use omics_variation::CopyNumberChange;
 //! use omics_variation::CopyNumberPloidy;
 //! use omics_variation::CopyNumberVariant;
 //!
-//! let reference = CopyNumberVariant::try_new("seq0", 100, 200, 2, CopyNumberPloidy::DIPLOID)?;
+//! let span = Span::<Interbase>::try_new(100, 200)?;
+//!
+//! let reference = CopyNumberVariant::try_new("seq0", span, 2, CopyNumberPloidy::DIPLOID)?;
 //! assert_eq!(reference.count().get(), reference.ploidy().get());
 //! assert_eq!(reference.change(), CopyNumberChange::Reference);
 //!
-//! let variant = CopyNumberVariant::try_new("seq0", 100, 200, 3, CopyNumberPloidy::DIPLOID)?;
+//! let variant = CopyNumberVariant::try_new("seq0", span, 3, CopyNumberPloidy::DIPLOID)?;
 //! assert_eq!(variant.change(), CopyNumberChange::Gain);
 //!
 //! let log2 = variant.log2();
 //! let log10 = variant.log10();
 //!
 //! assert_eq!(
-//!     CopyNumberVariant::try_from_log2("seq0", 100, 200, log2, CopyNumberPloidy::DIPLOID)?,
+//!     CopyNumberVariant::try_from_log2("seq0", span, log2, CopyNumberPloidy::DIPLOID)?,
 //!     variant
 //! );
 //! assert_eq!(
-//!     CopyNumberVariant::try_from_log10("seq0", 100, 200, log10, CopyNumberPloidy::DIPLOID)?,
+//!     CopyNumberVariant::try_from_log10("seq0", span, log10, CopyNumberPloidy::DIPLOID)?,
 //!     variant
 //! );
 //! # Ok::<(), Box<dyn std::error::Error>>(())

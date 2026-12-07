@@ -6,10 +6,10 @@ use std::num::NonZeroU32;
 use std::str::FromStr;
 
 use omics_coordinate::Contig;
-use omics_coordinate::Position;
+use omics_coordinate::Span;
 use omics_coordinate::contig;
-use omics_coordinate::position::Number;
-use omics_coordinate::position::interbase::Position as InterbasePosition;
+use omics_coordinate::span;
+use omics_coordinate::span::Direction;
 use omics_coordinate::system::Interbase;
 use omics_core::VARIANT_SEPARATOR;
 use thiserror::Error;
@@ -218,11 +218,11 @@ pub enum Error {
     #[error(transparent)]
     Contig(#[from] contig::Error),
 
-    /// The region has no span.
+    /// The span is stationary, so the region is empty.
     #[error("copy-number region cannot be empty")]
     EmptyRegion,
 
-    /// The region end precedes the start.
+    /// The span is descending, so the region end precedes the start.
     #[error("copy-number region end must be greater than start")]
     ReversedRegion,
 }
@@ -241,20 +241,20 @@ pub enum ParseError {
         region: String,
     },
 
-    /// The position range was malformed.
-    #[error("invalid copy-number range: `{range}`")]
-    Range {
-        /// The offending range token.
-        range: String,
+    /// The region did not parse as an interbase span.
+    #[error("invalid copy-number span: `{region}`")]
+    Span {
+        /// The offending region token.
+        region: String,
+
+        /// The underlying span error.
+        #[source]
+        source: span::Error,
     },
 
     /// The contig failed to parse.
     #[error(transparent)]
     Contig(#[from] contig::Error),
-
-    /// The start or end position failed to parse.
-    #[error(transparent)]
-    Position(#[from] omics_coordinate::position::Error),
 
     /// The copy count failed to parse.
     #[error("invalid copy-number count: `{copies}`")]
@@ -274,11 +274,11 @@ pub enum ParseError {
     #[error("copy-number ploidy cannot be zero")]
     ZeroPloidy,
 
-    /// The region has no span.
+    /// The span is stationary, so the region is empty.
     #[error("copy-number region cannot be empty")]
     EmptyRegion,
 
-    /// The region end precedes the start.
+    /// The span is descending, so the region end precedes the start.
     #[error("copy-number region end must be greater than start")]
     ReversedRegion,
 }
@@ -296,39 +296,56 @@ impl From<Error> for ParseError {
 /// A strandless, half-open copy-number variant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Variant {
-    /// The contig containing the affected interval.
+    /// The contig containing the affected region.
     contig: Contig,
-    /// The half-open start position.
-    start: Position<Interbase>,
-    /// The half-open end position.
-    end: Position<Interbase>,
-    /// The observed copy count over the interval.
+    /// The ascending interbase span of the affected region.
+    span: Span<Interbase>,
+    /// The observed copy count over the region.
     count: Count,
-    /// The reference ploidy for the interval.
+    /// The reference ploidy for the region.
     ploidy: Ploidy,
 }
 
 impl Variant {
     /// Attempts to create a new copy-number variant.
+    ///
+    /// The `span` must be ascending. A stationary span returns
+    /// [`Error::EmptyRegion`], and a descending span returns
+    /// [`Error::ReversedRegion`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Span;
+    /// use omics_coordinate::system::Interbase;
+    /// use omics_variation::copy_number::Ploidy;
+    /// use omics_variation::copy_number::Variant;
+    ///
+    /// let span = Span::<Interbase>::try_new(100, 200)?;
+    /// let variant = Variant::try_new("seq0", span, 3, Ploidy::DIPLOID)?;
+    ///
+    /// assert_eq!(variant.span(), span);
+    /// assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_new(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        start: Number,
-        end: Number,
+        span: Span<Interbase>,
         copies: u32,
         ploidy: Ploidy,
     ) -> Result<Self, Error> {
         let contig = contig.try_into()?;
 
-        match start.cmp(&end) {
-            Ordering::Equal => return Err(Error::EmptyRegion),
-            Ordering::Greater => return Err(Error::ReversedRegion),
-            Ordering::Less => {}
+        match span.direction() {
+            Direction::Ascending => {}
+            Direction::Stationary => return Err(Error::EmptyRegion),
+            Direction::Descending => return Err(Error::ReversedRegion),
         }
 
         Ok(Self {
             contig,
-            start: InterbasePosition::new(start),
-            end: InterbasePosition::new(end),
+            span,
             count: Count::new(copies),
             ploidy,
         })
@@ -341,13 +358,12 @@ impl Variant {
     /// exactly to an integral count.
     pub fn try_from_log2(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        start: Number,
-        end: Number,
+        span: Span<Interbase>,
         value: f64,
         ploidy: Ploidy,
     ) -> Result<Self, LogarithmicVariantError> {
         let count = Count::try_from_log2(value, ploidy)?;
-        Ok(Self::try_from_count(contig, start, end, count, ploidy)?)
+        Ok(Self::try_from_count(contig, span, count, ploidy)?)
     }
 
     /// Attempts to create a copy-number variant from a base-10 logarithmic
@@ -357,24 +373,22 @@ impl Variant {
     /// exactly to an integral count.
     pub fn try_from_log10(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        start: Number,
-        end: Number,
+        span: Span<Interbase>,
         value: f64,
         ploidy: Ploidy,
     ) -> Result<Self, LogarithmicVariantError> {
         let count = Count::try_from_log10(value, ploidy)?;
-        Ok(Self::try_from_count(contig, start, end, count, ploidy)?)
+        Ok(Self::try_from_count(contig, span, count, ploidy)?)
     }
 
     /// Attempts to create a new copy-number variant from a validated count.
     fn try_from_count(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        start: Number,
-        end: Number,
+        span: Span<Interbase>,
         count: Count,
         ploidy: Ploidy,
     ) -> Result<Self, Error> {
-        Self::try_new(contig, start, end, count.get(), ploidy)
+        Self::try_new(contig, span, count.get(), ploidy)
     }
 
     /// Gets the contig this variant sits on.
@@ -382,14 +396,9 @@ impl Variant {
         &self.contig
     }
 
-    /// Gets the start position.
-    pub fn start(&self) -> &Position<Interbase> {
-        &self.start
-    }
-
-    /// Gets the end position.
-    pub fn end(&self) -> &Position<Interbase> {
-        &self.end
+    /// Gets the interbase span of the affected region.
+    pub fn span(&self) -> Span<Interbase> {
+        self.span
     }
 
     /// Gets the number of copies.
@@ -441,24 +450,19 @@ impl FromStr for Variant {
             return Err(ParseError::Format(value.to_string()));
         }
 
-        let range = range
+        let region = range
             .strip_suffix("(i)")
             .ok_or_else(|| ParseError::Qualifier {
                 region: range.to_string(),
             })?;
 
-        let (start, end) = range.split_once('-').ok_or_else(|| ParseError::Range {
-            range: range.to_string(),
-        })?;
+        let span = region
+            .parse::<Span<Interbase>>()
+            .map_err(|source| ParseError::Span {
+                region: region.to_string(),
+                source,
+            })?;
 
-        if start.is_empty() || end.is_empty() || end.contains('-') {
-            return Err(ParseError::Range {
-                range: range.to_string(),
-            });
-        }
-
-        let start = start.parse::<InterbasePosition>()?;
-        let end = end.parse::<InterbasePosition>()?;
         let copies = copies.parse::<u32>().map_err(|_| ParseError::Copies {
             copies: copies.to_string(),
         })?;
@@ -467,13 +471,7 @@ impl FromStr for Variant {
         })?;
         let ploidy = Ploidy::try_new(ploidy).map_err(|_| ParseError::ZeroPloidy)?;
 
-        Ok(Variant::try_new(
-            contig,
-            start.get(),
-            end.get(),
-            copies,
-            ploidy,
-        )?)
+        Ok(Variant::try_new(contig, span, copies, ploidy)?)
     }
 }
 
@@ -481,10 +479,9 @@ impl fmt::Display for Variant {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "{contig}{sep}{start}-{end}(i){sep}{copies}/{ploidy}",
+            "{contig}{sep}{span}(i){sep}{copies}/{ploidy}",
             contig = self.contig,
-            start = self.start.get(),
-            end = self.end.get(),
+            span = self.span,
             copies = self.count.get(),
             ploidy = self.ploidy.get(),
             sep = VARIANT_SEPARATOR,
