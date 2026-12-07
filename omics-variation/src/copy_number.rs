@@ -91,16 +91,24 @@ impl Count {
             return Err(LogarithmicError::Underflow);
         }
 
-        let tolerance = 8.0 * f64::EPSILON * copies.abs().max(1.0);
-        if (copies - rounded).abs() > tolerance {
-            return Err(LogarithmicError::NonIntegral);
-        }
-
         if rounded > f64::from(u32::MAX) {
             return Err(LogarithmicError::Overflow);
         }
 
-        Ok(Self::new(rounded as u32))
+        // Compare in logarithmic space so that the rounding error in `value`,
+        // which grows with its magnitude, does not reject an integral count.
+        let count = Self::new(rounded as u32);
+        let expected = match base {
+            LogarithmicBase::Two => count.log2(ploidy),
+            LogarithmicBase::Ten => count.log10(ploidy),
+        };
+
+        let tolerance = 8.0 * f64::EPSILON * value.abs().max(1.0);
+        if (expected - value).abs() > tolerance {
+            return Err(LogarithmicError::NonIntegral);
+        }
+
+        Ok(count)
     }
 }
 

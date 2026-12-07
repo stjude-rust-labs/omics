@@ -374,6 +374,18 @@ fn final_review_accepts_a_maximum_count_log2_round_trip_within_tolerance() {
 }
 
 #[test]
+fn accepts_large_count_log10_round_trips() {
+    for count in [100_000_001, 200_000_002, u32::MAX] {
+        let count = Count::new(count);
+
+        for ploidy in [Ploidy::HAPLOID, Ploidy::DIPLOID] {
+            let log10 = count.log10(ploidy);
+            assert_eq!(Count::try_from_log10(log10, ploidy), Ok(count));
+        }
+    }
+}
+
+#[test]
 fn accepts_negative_infinity_and_tolerant_rounding() {
     // SAFETY: negative infinity is defined to round-trip to zero copies.
     let zero_from_log2 = Count::try_from_log2(f64::NEG_INFINITY, Ploidy::DIPLOID).unwrap();
