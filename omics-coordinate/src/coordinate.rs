@@ -1,5 +1,7 @@
 //! Coordinates.
 
+use std::convert::Infallible;
+
 use omics_core::VARIANT_SEPARATOR;
 use thiserror::Error;
 
@@ -55,6 +57,12 @@ pub enum Error {
     Position(#[from] position::Error),
 }
 
+impl From<Infallible> for Error {
+    fn from(value: Infallible) -> Self {
+        match value {}
+    }
+}
+
 /// A [`Result`](std::result::Result) with an [`Error`](enum@Error).
 pub type Result<T> = std::result::Result<T, Error>;
 
@@ -79,11 +87,14 @@ pub mod r#trait {
         Self: Sized,
     {
         /// Attempts to create a new coordinate.
-        fn try_new(
-            contig: impl TryInto<Contig, Error = contig::Error>,
-            strand: impl TryInto<Strand, Error = strand::Error>,
-            position: Number,
-        ) -> Result<Self>;
+        ///
+        /// The `contig` and `strand` are existing values or values that
+        /// convert into them.
+        fn try_new<C, T>(contig: C, strand: T, position: Number) -> Result<Self>
+        where
+            C: TryInto<Contig>,
+            T: TryInto<Strand>,
+            Error: From<C::Error> + From<T::Error>;
     }
 }
 
@@ -201,13 +212,44 @@ where
     }
 
     /// Attempts to create a new coordinate.
-    pub fn try_new(
-        contig: impl TryInto<Contig, Error = contig::Error>,
-        strand: impl TryInto<Strand, Error = strand::Error>,
-        position: Number,
-    ) -> Result<Self>
+    ///
+    /// The `contig` is a [`Contig`] or a name such as `"seq0"`, and the
+    /// `strand` is a [`Strand`] or `"+"` or `"-"`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Contig`] or [`Error::Strand`] when the contig or
+    /// strand is invalid, and [`Error::Position`] when the position is not
+    /// valid in the coordinate system, such as zero for in-base coordinates.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Contig;
+    /// use omics_coordinate::Coordinate;
+    /// use omics_coordinate::Strand;
+    /// use omics_coordinate::system::Base;
+    ///
+    /// let coordinate = Coordinate::<Base>::try_new("seq0", "+", 1)?;
+    /// assert_eq!(coordinate.to_string(), "seq0:+:1");
+    ///
+    /// let contig = Contig::try_new("seq0")?;
+    /// assert_eq!(
+    ///     Coordinate::<Base>::try_new(contig, Strand::Positive, 1)?,
+    ///     coordinate
+    /// );
+    ///
+    /// // In-base positions start at one.
+    /// assert!(Coordinate::<Base>::try_new("seq0", "+", 0).is_err());
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_new<C, T>(contig: C, strand: T, position: Number) -> Result<Self>
     where
         Self: r#trait::Coordinate<S>,
+        C: TryInto<Contig>,
+        T: TryInto<Strand>,
+        Error: From<C::Error> + From<T::Error>,
     {
         <Self as r#trait::Coordinate<S>>::try_new(contig, strand, position)
     }

@@ -64,6 +64,8 @@ pub struct Breakend {
 impl Breakend {
     /// Attempts to create a new [`Breakend`].
     ///
+    /// The `contig` is a [`Contig`] or a name such as `"seq0"`.
+    ///
     /// The `position` is a raw [`Number`] rather than a generic `impl Into`,
     /// following the crate convention that non-trait constructors take
     /// positions concretely so call sites do not need type disambiguation.
@@ -78,11 +80,31 @@ impl Breakend {
     /// assert_eq!(breakend.position().get(), 100);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_new(
-        contig: impl TryInto<Contig, Error = contig::Error>,
+    ///
+    /// An existing contig can be passed directly.
+    ///
+    /// ```
+    /// use omics_coordinate::Contig;
+    /// use omics_variation::structural::breakend::Breakend;
+    /// use omics_variation::structural::orientation::Orientation;
+    ///
+    /// let contig = Contig::try_new("seq0")?;
+    /// let breakend = Breakend::try_new(contig, Orientation::LowerFlank, 100)?;
+    /// assert_eq!(
+    ///     breakend,
+    ///     Breakend::try_new("seq0", Orientation::LowerFlank, 100)?
+    /// );
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn try_new<C>(
+        contig: C,
         orientation: Orientation,
         position: Number,
-    ) -> Result<Self, contig::Error> {
+    ) -> Result<Self, contig::Error>
+    where
+        C: TryInto<Contig>,
+        contig::Error: From<C::Error>,
+    {
         Ok(Self {
             contig: contig.try_into()?,
             orientation,

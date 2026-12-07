@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+* `Breakend::try_new` and the MNV, insertion, deletion, and delins `try_new`
+  constructors now accept an existing `Contig`, `Coordinate`, or `Sequence` as
+  well as values that convert into them, such as `"seq0"`, `"seq0:+:100"`, and
+  `"AT"`. `small::KindError` gains a `From<Infallible>` implementation to
+  support this
+  ([#26](https://github.com/stjude-rust-labs/omics/pull/26)).
+
 ## 0.4.0 - 11-15-2026
 
 ### Added

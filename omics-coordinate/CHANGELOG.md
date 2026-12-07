@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `(start, end)` pairs. `interval::Error` gains a `From<Infallible>`
   implementation to support this
   ([#25](https://github.com/stjude-rust-labs/omics/pull/25)).
+* `Coordinate::try_new` now accepts an existing `Contig` or `Strand` as well
+  as values that convert into them, such as `"seq0"` and `"+"`.
+  `coordinate::Error` and `contig::Error` gain `From<Infallible>`
+  implementations to support this
+  ([#26](https://github.com/stjude-rust-labs/omics/pull/26)).
 
 ### Changed
 
@@ -51,6 +56,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   endpoints. Code that matched `Error::Nonsensical(_)` to catch reversed
   endpoints must now match `Error::DirectionMismatch` instead
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
+* `coordinate::r#trait::Coordinate::try_new` now takes generic `contig` and
+  `strand` parameters whose conversion errors convert into
+  `coordinate::Error`. Implementors of the trait must update the method
+  signature
+  ([#26](https://github.com/stjude-rust-labs/omics/pull/26)).
 
 ## 0.5.0 - 11-15-2026
 

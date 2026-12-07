@@ -117,6 +117,12 @@ pub enum KindError {
     Sequence(#[from] omics_molecule::sequence::ParseError),
 }
 
+impl From<std::convert::Infallible> for KindError {
+    fn from(value: std::convert::Infallible) -> Self {
+        match value {}
+    }
+}
+
 /// The reference and alternate alleles of a small variant.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Alteration<N: Nucleotide> {
