@@ -303,22 +303,16 @@ where
     /// # Examples
     ///
     /// ```
-    /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::Interval;
-    /// use omics_coordinate::Span;
     /// use omics_coordinate::system::Interbase;
     ///
-    /// let coordinate = Coordinate::<Interbase>::try_new("seq0", "+", 10)?;
-    /// let span = Span::<Interbase>::try_new(10, 20)?;
-    ///
     /// let interval =
-    ///     Interval::try_from_parts(coordinate.contig().clone(), coordinate.strand(), span)?;
+    ///     Interval::<Interbase>::try_from_parts("seq0".parse()?, "+".parse()?, (10, 20).try_into()?)?;
     /// assert_eq!(interval.to_string(), "seq0:+:10-20");
     ///
     /// // A descending span does not fit the positive strand.
-    /// let descending = Span::<Interbase>::try_new(20, 10)?;
     /// assert!(
-    ///     Interval::try_from_parts(coordinate.contig().clone(), coordinate.strand(), descending)
+    ///     Interval::<Interbase>::try_from_parts("seq0".parse()?, "+".parse()?, (20, 10).try_into()?)
     ///         .is_err()
     /// );
     ///
