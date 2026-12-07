@@ -1,6 +1,7 @@
 //! Copy-number variants.
 
 use std::cmp::Ordering;
+use std::convert::Infallible;
 use std::fmt;
 use std::num::NonZeroU32;
 use std::str::FromStr;
@@ -218,6 +219,13 @@ pub enum Error {
     #[error(transparent)]
     Contig(#[from] contig::Error),
 
+    /// The `(start, end)` pair did not form an interbase span.
+    ///
+    /// Interbase spans accept every pair of positions, so no supported input
+    /// produces this error today.
+    #[error(transparent)]
+    Span(#[from] span::Error),
+
     /// The span is stationary, so the region is empty.
     #[error("copy-number region cannot be empty")]
     EmptyRegion,
@@ -283,13 +291,9 @@ pub enum ParseError {
     ReversedRegion,
 }
 
-impl From<Error> for ParseError {
-    fn from(value: Error) -> Self {
-        match value {
-            Error::Contig(err) => Self::Contig(err),
-            Error::EmptyRegion => Self::EmptyRegion,
-            Error::ReversedRegion => Self::ReversedRegion,
-        }
+impl From<Infallible> for Error {
+    fn from(value: Infallible) -> Self {
+        match value {}
     }
 }
 
@@ -309,7 +313,8 @@ pub struct Variant {
 impl Variant {
     /// Attempts to create a new copy-number variant.
     ///
-    /// The `span` must be ascending. A stationary span returns
+    /// The `span` is a [`Span<Interbase>`](Span) or a `(start, end)` pair of
+    /// interbase positions, and it must be ascending. A stationary span returns
     /// [`Error::EmptyRegion`], and a descending span returns
     /// [`Error::ReversedRegion`].
     ///
@@ -349,13 +354,18 @@ impl Variant {
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_new(
+    pub fn try_new<S>(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        span: Span<Interbase>,
+        span: S,
         copies: u32,
         ploidy: Ploidy,
-    ) -> Result<Self, Error> {
+    ) -> Result<Self, Error>
+    where
+        S: TryInto<Span<Interbase>>,
+        Error: From<S::Error>,
+    {
         let contig = contig.try_into()?;
+        let span = span.try_into()?;
 
         match span.direction() {
             Direction::Ascending => {}
@@ -376,12 +386,16 @@ impl Variant {
     ///
     /// The ratio is converted with [`Count::try_from_log2`], so it must map
     /// exactly to an integral count.
-    pub fn try_from_log2(
+    pub fn try_from_log2<S>(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        span: Span<Interbase>,
+        span: S,
         value: f64,
         ploidy: Ploidy,
-    ) -> Result<Self, LogarithmicVariantError> {
+    ) -> Result<Self, LogarithmicVariantError>
+    where
+        S: TryInto<Span<Interbase>>,
+        Error: From<S::Error>,
+    {
         let count = Count::try_from_log2(value, ploidy)?;
         Ok(Self::try_from_count(contig, span, count, ploidy)?)
     }
@@ -391,23 +405,31 @@ impl Variant {
     ///
     /// The ratio is converted with [`Count::try_from_log10`], so it must map
     /// exactly to an integral count.
-    pub fn try_from_log10(
+    pub fn try_from_log10<S>(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        span: Span<Interbase>,
+        span: S,
         value: f64,
         ploidy: Ploidy,
-    ) -> Result<Self, LogarithmicVariantError> {
+    ) -> Result<Self, LogarithmicVariantError>
+    where
+        S: TryInto<Span<Interbase>>,
+        Error: From<S::Error>,
+    {
         let count = Count::try_from_log10(value, ploidy)?;
         Ok(Self::try_from_count(contig, span, count, ploidy)?)
     }
 
     /// Attempts to create a new copy-number variant from a validated count.
-    fn try_from_count(
+    fn try_from_count<S>(
         contig: impl TryInto<Contig, Error = contig::Error>,
-        span: Span<Interbase>,
+        span: S,
         count: Count,
         ploidy: Ploidy,
-    ) -> Result<Self, Error> {
+    ) -> Result<Self, Error>
+    where
+        S: TryInto<Span<Interbase>>,
+        Error: From<S::Error>,
+    {
         Self::try_new(contig, span, count.get(), ploidy)
     }
 
@@ -491,7 +513,15 @@ impl FromStr for Variant {
         })?;
         let ploidy = Ploidy::try_new(ploidy).map_err(|_| ParseError::ZeroPloidy)?;
 
-        Ok(Variant::try_new(contig, span, copies, ploidy)?)
+        Variant::try_new(contig, span, copies, ploidy).map_err(|err| match err {
+            Error::Contig(err) => ParseError::Contig(err),
+            Error::Span(source) => ParseError::Span {
+                region: region.to_string(),
+                source,
+            },
+            Error::EmptyRegion => ParseError::EmptyRegion,
+            Error::ReversedRegion => ParseError::ReversedRegion,
+        })
     }
 }
 

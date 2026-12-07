@@ -302,6 +302,44 @@ fn accepts_spans_converted_from_base_coordinates() -> Result<(), Box<dyn std::er
 }
 
 #[test]
+fn accepts_interbase_pairs_and_spans_interchangeably() -> Result<(), Box<dyn std::error::Error>> {
+    let log2 = Count::new(3).log2(Ploidy::DIPLOID);
+    let log10 = Count::new(3).log10(Ploidy::DIPLOID);
+    let expected = Variant::try_new("seq0", span(100, 200), 3, Ploidy::DIPLOID)?;
+
+    assert_eq!(
+        Variant::try_new("seq0", (100, 200), 3, Ploidy::DIPLOID)?,
+        expected
+    );
+    assert_eq!(
+        Variant::try_from_log2("seq0", (100, 200), log2, Ploidy::DIPLOID)?,
+        expected
+    );
+    assert_eq!(
+        Variant::try_from_log10("seq0", (100, 200), log10, Ploidy::DIPLOID)?,
+        expected
+    );
+
+    Ok(())
+}
+
+#[test]
+fn rejects_empty_and_reversed_pairs() {
+    assert_eq!(
+        Variant::try_new("seq0", (100, 100), 2, Ploidy::DIPLOID),
+        Err(Error::EmptyRegion)
+    );
+    assert_eq!(
+        Variant::try_new("seq0", (200, 100), 2, Ploidy::DIPLOID),
+        Err(Error::ReversedRegion)
+    );
+    assert_eq!(
+        Variant::try_from_log2("seq0", (200, 100), 1.0, Ploidy::DIPLOID),
+        Err(LogarithmicVariantError::Variant(Error::ReversedRegion))
+    );
+}
+
+#[test]
 fn rejects_empty_and_reversed_regions() {
     assert!(matches!(
         Variant::try_new("seq0", span(100, 100), 2, Ploidy::DIPLOID),
