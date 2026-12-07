@@ -1,5 +1,6 @@
 #![expect(missing_docs, reason = "integration tests do not need crate docs")]
 
+use omics_coordinate::Contig;
 use omics_coordinate::Span;
 use omics_coordinate::position::Number;
 use omics_coordinate::system::Base;
@@ -262,6 +263,29 @@ fn accepts_interbase_pairs_and_spans_interchangeably() -> Result<(), Box<dyn std
     );
     assert_eq!(
         Variant::try_from_log10("seq0", (100, 200), log10, Ploidy::DIPLOID)?,
+        expected
+    );
+
+    Ok(())
+}
+
+#[test]
+fn accepts_existing_contigs() -> Result<(), Box<dyn std::error::Error>> {
+    let contig = Contig::try_new("seq0")?;
+    let log2 = Count::new(3).log2(Ploidy::DIPLOID);
+    let log10 = Count::new(3).log10(Ploidy::DIPLOID);
+    let expected = Variant::try_new("seq0", span(100, 200), 3, Ploidy::DIPLOID)?;
+
+    assert_eq!(
+        Variant::try_new(contig.clone(), span(100, 200), 3, Ploidy::DIPLOID)?,
+        expected
+    );
+    assert_eq!(
+        Variant::try_from_log2(contig.clone(), span(100, 200), log2, Ploidy::DIPLOID)?,
+        expected
+    );
+    assert_eq!(
+        Variant::try_from_log10(contig, span(100, 200), log10, Ploidy::DIPLOID)?,
         expected
     );
 

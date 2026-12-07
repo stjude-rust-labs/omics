@@ -456,6 +456,8 @@ pub struct Variant {
 impl Variant {
     /// Attempts to create a new copy-number variant.
     ///
+    /// The `contig` is a [`Contig`] or a name such as `"seq0"`.
+    ///
     /// The `span` is a [`Span<Interbase>`](Span) or a `(start, end)` pair of
     /// interbase positions, and it must be ascending. A stationary span returns
     /// [`Error::EmptyRegion`], and a descending span returns
@@ -464,6 +466,7 @@ impl Variant {
     /// # Examples
     ///
     /// ```
+    /// use omics_coordinate::Contig;
     /// use omics_coordinate::Span;
     /// use omics_coordinate::system::Interbase;
     /// use omics_variation::copy_number::Ploidy;
@@ -478,6 +481,11 @@ impl Variant {
     /// // A `(start, end)` pair is read as interbase positions.
     /// let pair = Variant::try_new("seq0", (100, 200), 3, Ploidy::DIPLOID)?;
     /// assert_eq!(pair, variant);
+    ///
+    /// // An existing contig can be passed directly.
+    /// let contig = Contig::try_new("seq0")?;
+    /// let typed = Variant::try_new(contig, span, 3, Ploidy::DIPLOID)?;
+    /// assert_eq!(typed, variant);
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -501,15 +509,11 @@ impl Variant {
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_new<S>(
-        contig: impl TryInto<Contig, Error = contig::Error>,
-        span: S,
-        copies: u32,
-        ploidy: Ploidy,
-    ) -> Result<Self, Error>
+    pub fn try_new<C, S>(contig: C, span: S, copies: u32, ploidy: Ploidy) -> Result<Self, Error>
     where
+        C: TryInto<Contig>,
         S: TryInto<Span<Interbase>>,
-        Error: From<S::Error>,
+        Error: From<C::Error> + From<S::Error>,
     {
         let contig = contig.try_into()?;
         let span = span.try_into()?;
@@ -550,15 +554,16 @@ impl Variant {
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_from_log2<S>(
-        contig: impl TryInto<Contig, Error = contig::Error>,
+    pub fn try_from_log2<C, S>(
+        contig: C,
         span: S,
         value: f64,
         ploidy: Ploidy,
     ) -> Result<Self, LogarithmicVariantError>
     where
+        C: TryInto<Contig>,
         S: TryInto<Span<Interbase>>,
-        Error: From<S::Error>,
+        Error: From<C::Error> + From<S::Error>,
     {
         let count = Count::try_from_log2(value, ploidy)?;
         Ok(Self::try_from_count(contig, span, count, ploidy)?)
@@ -586,30 +591,27 @@ impl Variant {
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn try_from_log10<S>(
-        contig: impl TryInto<Contig, Error = contig::Error>,
+    pub fn try_from_log10<C, S>(
+        contig: C,
         span: S,
         value: f64,
         ploidy: Ploidy,
     ) -> Result<Self, LogarithmicVariantError>
     where
+        C: TryInto<Contig>,
         S: TryInto<Span<Interbase>>,
-        Error: From<S::Error>,
+        Error: From<C::Error> + From<S::Error>,
     {
         let count = Count::try_from_log10(value, ploidy)?;
         Ok(Self::try_from_count(contig, span, count, ploidy)?)
     }
 
     /// Attempts to create a new copy-number variant from a validated count.
-    fn try_from_count<S>(
-        contig: impl TryInto<Contig, Error = contig::Error>,
-        span: S,
-        count: Count,
-        ploidy: Ploidy,
-    ) -> Result<Self, Error>
+    fn try_from_count<C, S>(contig: C, span: S, count: Count, ploidy: Ploidy) -> Result<Self, Error>
     where
+        C: TryInto<Contig>,
         S: TryInto<Span<Interbase>>,
-        Error: From<S::Error>,
+        Error: From<C::Error> + From<S::Error>,
     {
         Self::try_new(contig, span, count.get(), ploidy)
     }
