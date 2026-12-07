@@ -41,11 +41,21 @@ impl Count {
     }
 
     /// Attempts to construct a count from a base-2 logarithmic ratio.
+    ///
+    /// This is the exact inverse of [`Count::log2`]. The ratio must map
+    /// back to an integral count within floating-point tolerance, so a measured
+    /// ratio such as `0.58` at diploid ploidy is rejected rather than
+    /// rounded to the nearest count. Negative infinity maps to zero copies.
     pub fn try_from_log2(value: f64, ploidy: Ploidy) -> Result<Self, LogarithmicError> {
         Self::try_from_logarithmic(value, ploidy, LogarithmicBase::Two)
     }
 
     /// Attempts to construct a count from a base-10 logarithmic ratio.
+    ///
+    /// This is the exact inverse of [`Count::log10`]. The ratio must map
+    /// back to an integral count within floating-point tolerance, so a measured
+    /// ratio such as `0.17` at diploid ploidy is rejected rather than
+    /// rounded to the nearest count. Negative infinity maps to zero copies.
     pub fn try_from_log10(value: f64, ploidy: Ploidy) -> Result<Self, LogarithmicError> {
         Self::try_from_logarithmic(value, ploidy, LogarithmicBase::Ten)
     }
@@ -326,6 +336,9 @@ impl Variant {
 
     /// Attempts to create a copy-number variant from a base-2 logarithmic
     /// ratio.
+    ///
+    /// The ratio is converted with [`Count::try_from_log2`], so it must map
+    /// exactly to an integral count.
     pub fn try_from_log2(
         contig: impl TryInto<Contig, Error = contig::Error>,
         start: Number,
@@ -339,6 +352,9 @@ impl Variant {
 
     /// Attempts to create a copy-number variant from a base-10 logarithmic
     /// ratio.
+    ///
+    /// The ratio is converted with [`Count::try_from_log10`], so it must map
+    /// exactly to an integral count.
     pub fn try_from_log10(
         contig: impl TryInto<Contig, Error = contig::Error>,
         start: Number,
