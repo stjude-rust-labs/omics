@@ -32,11 +32,29 @@ pub struct Count(u32);
 
 impl Count {
     /// Creates a copy count from a raw integer value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    ///
+    /// let count = Count::new(3);
+    /// assert_eq!(count.get(), 3);
+    /// ```
     pub const fn new(count: u32) -> Self {
         Self(count)
     }
 
     /// Gets the raw copy count.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    ///
+    /// assert_eq!(Count::new(0).get(), 0);
+    /// assert_eq!(Count::new(3).get(), 3);
+    /// ```
     pub const fn get(self) -> u32 {
         self.0
     }
@@ -47,6 +65,29 @@ impl Count {
     /// back to an integral count within floating-point tolerance, so a measured
     /// ratio such as `0.58` at diploid ploidy is rejected rather than
     /// rounded to the nearest count. Negative infinity maps to zero copies.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    /// use omics_variation::copy_number::LogarithmicError;
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// let count = Count::new(3);
+    /// let log2 = count.log2(Ploidy::DIPLOID);
+    /// assert_eq!(Count::try_from_log2(log2, Ploidy::DIPLOID)?, count);
+    ///
+    /// assert_eq!(
+    ///     Count::try_from_log2(0.58, Ploidy::DIPLOID),
+    ///     Err(LogarithmicError::NonIntegral)
+    /// );
+    /// assert_eq!(
+    ///     Count::try_from_log2(f64::NEG_INFINITY, Ploidy::DIPLOID)?,
+    ///     Count::new(0)
+    /// );
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_from_log2(value: f64, ploidy: Ploidy) -> Result<Self, LogarithmicError> {
         Self::try_from_logarithmic(value, ploidy, LogarithmicBase::Two)
     }
@@ -57,17 +98,66 @@ impl Count {
     /// back to an integral count within floating-point tolerance, so a measured
     /// ratio such as `0.17` at diploid ploidy is rejected rather than
     /// rounded to the nearest count. Negative infinity maps to zero copies.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    /// use omics_variation::copy_number::LogarithmicError;
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// let count = Count::new(3);
+    /// let log10 = count.log10(Ploidy::DIPLOID);
+    /// assert_eq!(Count::try_from_log10(log10, Ploidy::DIPLOID)?, count);
+    ///
+    /// assert_eq!(
+    ///     Count::try_from_log10(0.17, Ploidy::DIPLOID),
+    ///     Err(LogarithmicError::NonIntegral)
+    /// );
+    /// assert_eq!(
+    ///     Count::try_from_log10(f64::NEG_INFINITY, Ploidy::DIPLOID)?,
+    ///     Count::new(0)
+    /// );
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_from_log10(value: f64, ploidy: Ploidy) -> Result<Self, LogarithmicError> {
         Self::try_from_logarithmic(value, ploidy, LogarithmicBase::Ten)
     }
 
     /// Gets the base-2 logarithmic ratio relative to the ploidy baseline.
+    ///
+    /// A count of zero returns negative infinity.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// assert_eq!(Count::new(4).log2(Ploidy::DIPLOID), 1.0);
+    /// assert_eq!(Count::new(2).log2(Ploidy::DIPLOID), 0.0);
+    /// assert_eq!(Count::new(0).log2(Ploidy::DIPLOID), f64::NEG_INFINITY);
+    /// ```
     pub fn log2(self, ploidy: Ploidy) -> f64 {
         let ratio = f64::from(self.get()) / f64::from(ploidy.get());
         ratio.log2()
     }
 
     /// Gets the base-10 logarithmic ratio relative to the ploidy baseline.
+    ///
+    /// A count of zero returns negative infinity.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// assert_eq!(Count::new(20).log10(Ploidy::DIPLOID), 1.0);
+    /// assert_eq!(Count::new(2).log10(Ploidy::DIPLOID), 0.0);
+    /// assert_eq!(Count::new(0).log10(Ploidy::DIPLOID), f64::NEG_INFINITY);
+    /// ```
     pub fn log10(self, ploidy: Ploidy) -> f64 {
         let ratio = f64::from(self.get()) / f64::from(ploidy.get());
         ratio.log10()
@@ -123,11 +213,41 @@ pub struct Ploidy(NonZeroU32);
 
 impl Ploidy {
     /// The diploid baseline.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// assert_eq!(Ploidy::DIPLOID.get(), 2);
+    /// ```
     pub const DIPLOID: Self = Self(NonZeroU32::new(2).unwrap());
     /// The haploid baseline.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// assert_eq!(Ploidy::HAPLOID.get(), 1);
+    /// ```
     pub const HAPLOID: Self = Self(NonZeroU32::MIN);
 
     /// Attempts to create a ploidy from a raw integer value.
+    ///
+    /// A ploidy of zero returns [`PloidyError::Zero`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Ploidy;
+    /// use omics_variation::copy_number::PloidyError;
+    ///
+    /// assert_eq!(Ploidy::try_new(2)?, Ploidy::DIPLOID);
+    /// assert_eq!(Ploidy::try_new(0), Err(PloidyError::Zero));
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub const fn try_new(value: u32) -> Result<Self, PloidyError> {
         match NonZeroU32::new(value) {
             Some(value) => Ok(Self(value)),
@@ -136,6 +256,17 @@ impl Ploidy {
     }
 
     /// Gets the raw ploidy value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// assert_eq!(Ploidy::HAPLOID.get(), 1);
+    /// assert_eq!(Ploidy::try_new(4)?.get(), 4);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub const fn get(self) -> u32 {
         self.0.get()
     }
@@ -152,6 +283,18 @@ pub enum PloidyError {
 impl TryFrom<u32> for Ploidy {
     type Error = PloidyError;
 
+    /// Attempts to create a ploidy from a raw integer value.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Ploidy;
+    ///
+    /// let ploidy = Ploidy::try_from(3)?;
+    /// assert_eq!(ploidy.get(), 3);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     fn try_from(value: u32) -> Result<Self, Self::Error> {
         Self::try_new(value)
     }
@@ -332,6 +475,10 @@ impl Variant {
     /// assert_eq!(variant.span(), span);
     /// assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
     ///
+    /// // A `(start, end)` pair is read as interbase positions.
+    /// let pair = Variant::try_new("seq0", (100, 200), 3, Ploidy::DIPLOID)?;
+    /// assert_eq!(pair, variant);
+    ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     ///
@@ -385,7 +532,24 @@ impl Variant {
     /// ratio.
     ///
     /// The ratio is converted with [`Count::try_from_log2`], so it must map
-    /// exactly to an integral count.
+    /// exactly to an integral count. The `span` follows the same rules as in
+    /// [`Variant::try_new`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    /// use omics_variation::copy_number::Ploidy;
+    /// use omics_variation::copy_number::Variant;
+    ///
+    /// let log2 = Count::new(3).log2(Ploidy::DIPLOID);
+    /// let variant = Variant::try_from_log2("seq0", (100, 200), log2, Ploidy::DIPLOID)?;
+    ///
+    /// assert_eq!(variant.count(), Count::new(3));
+    /// assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_from_log2<S>(
         contig: impl TryInto<Contig, Error = contig::Error>,
         span: S,
@@ -404,7 +568,24 @@ impl Variant {
     /// ratio.
     ///
     /// The ratio is converted with [`Count::try_from_log10`], so it must map
-    /// exactly to an integral count.
+    /// exactly to an integral count. The `span` follows the same rules as in
+    /// [`Variant::try_new`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Count;
+    /// use omics_variation::copy_number::Ploidy;
+    /// use omics_variation::copy_number::Variant;
+    ///
+    /// let log10 = Count::new(3).log10(Ploidy::DIPLOID);
+    /// let variant = Variant::try_from_log10("seq0", (100, 200), log10, Ploidy::DIPLOID)?;
+    ///
+    /// assert_eq!(variant.count(), Count::new(3));
+    /// assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn try_from_log10<S>(
         contig: impl TryInto<Contig, Error = contig::Error>,
         span: S,
@@ -434,26 +615,88 @@ impl Variant {
     }
 
     /// Gets the contig this variant sits on.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use omics_variation::copy_number::Variant;
+    /// let variant = "seq0:100-200(i):3/2".parse::<Variant>()?;
+    /// assert_eq!(variant.contig().as_str(), "seq0");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn contig(&self) -> &Contig {
         &self.contig
     }
 
     /// Gets the interbase span of the affected region.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use omics_coordinate::Span;
+    /// # use omics_coordinate::system::Interbase;
+    /// # use omics_variation::copy_number::Variant;
+    /// let variant = "seq0:100-200(i):3/2".parse::<Variant>()?;
+    /// assert_eq!(variant.span(), Span::<Interbase>::try_new(100, 200)?);
+    /// assert_eq!(variant.span().count_entities(), 100);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn span(&self) -> Span<Interbase> {
         self.span
     }
 
     /// Gets the number of copies.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use omics_variation::copy_number::Count;
+    /// # use omics_variation::copy_number::Variant;
+    /// let variant = "seq0:100-200(i):3/2".parse::<Variant>()?;
+    /// assert_eq!(variant.count(), Count::new(3));
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn count(&self) -> Count {
         self.count
     }
 
     /// Gets the reference ploidy.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use omics_variation::copy_number::Ploidy;
+    /// # use omics_variation::copy_number::Variant;
+    /// let variant = "seq0:100-200(i):3/2".parse::<Variant>()?;
+    /// assert_eq!(variant.ploidy(), Ploidy::DIPLOID);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn ploidy(&self) -> Ploidy {
         self.ploidy
     }
 
     /// Classifies the variant against its stored reference ploidy.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Change;
+    /// use omics_variation::copy_number::Variant;
+    ///
+    /// let loss = "seq0:100-200(i):1/2".parse::<Variant>()?;
+    /// let reference = "seq0:100-200(i):2/2".parse::<Variant>()?;
+    /// let gain = "seq0:100-200(i):3/2".parse::<Variant>()?;
+    ///
+    /// assert_eq!(loss.change(), Change::Loss);
+    /// assert_eq!(reference.change(), Change::Reference);
+    /// assert_eq!(gain.change(), Change::Gain);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn change(&self) -> Change {
         match self.count.get().cmp(&self.ploidy.get()) {
             Ordering::Less => Change::Loss,
@@ -463,11 +706,31 @@ impl Variant {
     }
 
     /// Gets the base-2 logarithmic ratio relative to the reference ploidy.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use omics_variation::copy_number::Variant;
+    /// let variant = "seq0:100-200(i):4/2".parse::<Variant>()?;
+    /// assert_eq!(variant.log2(), 1.0);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn log2(&self) -> f64 {
         self.count.log2(self.ploidy)
     }
 
     /// Gets the base-10 logarithmic ratio relative to the reference ploidy.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use omics_variation::copy_number::Variant;
+    /// let variant = "seq0:100-200(i):20/2".parse::<Variant>()?;
+    /// assert_eq!(variant.log10(), 1.0);
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     pub fn log10(&self) -> f64 {
         self.count.log10(self.ploidy)
     }
@@ -476,6 +739,25 @@ impl Variant {
 impl FromStr for Variant {
     type Err = ParseError;
 
+    /// Parses a variant from its canonical `contig:start-end(i):copies/ploidy`
+    /// form.
+    ///
+    /// Fields parse from the right, so contigs may contain the `:` separator.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Variant;
+    ///
+    /// let variant = "chr1:100-200(i):3/2".parse::<Variant>()?;
+    /// assert_eq!(variant.contig().as_str(), "chr1");
+    /// assert_eq!(variant.count().get(), 3);
+    ///
+    /// let variant = "assembly:chr1:100-200(i):3/2".parse::<Variant>()?;
+    /// assert_eq!(variant.contig().as_str(), "assembly:chr1");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         let Some((contig_and_range, copies_and_ploidy)) = value.rsplit_once(VARIANT_SEPARATOR)
         else {
@@ -526,6 +808,20 @@ impl FromStr for Variant {
 }
 
 impl fmt::Display for Variant {
+    /// Formats the variant in its canonical
+    /// `contig:start-end(i):copies/ploidy` form.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_variation::copy_number::Ploidy;
+    /// use omics_variation::copy_number::Variant;
+    ///
+    /// let variant = Variant::try_new("seq0", (100, 200), 3, Ploidy::DIPLOID)?;
+    /// assert_eq!(variant.to_string(), "seq0:100-200(i):3/2");
+    ///
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
