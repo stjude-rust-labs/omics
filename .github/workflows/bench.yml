@@ -15,6 +15,7 @@ jobs:
       BENCHER_API_KEY: ${{ secrets.BENCHER_API_KEY }}
     permissions:
       checks: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: bencherdev/bencher@main
