@@ -176,7 +176,7 @@ impl<N: Nucleotide> Relation<N> {
         }
     }
 
-    /// Consumes `self` and returns the [`Nucleotide(s)`] that comprise this
+    /// Consumes `self` and returns the [`Nucleotide`]s that comprise this
     /// [`Relation`].
     ///
     /// # Examples

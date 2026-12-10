@@ -24,7 +24,7 @@ alignment = ["dep:omics-alignment", "coordinate"]
 coordinate = ["dep:omics-coordinate"]
 core = ["dep:omics-core"]
 molecule = ["dep:omics-molecule"]
-variation = ["dep:omics-variation"]
+variation = ["dep:omics-variation", "coordinate", "molecule"]
 
 # Functionality
 position-u64 = [

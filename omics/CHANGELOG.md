@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+* The `variation` feature now also enables the `coordinate` and `molecule`
+  features. Variants are built from coordinates and nucleotides, so those
+  modules are needed to name the types that `omics::variation` uses
+  ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
+* Rewrote the crate documentation with a feature table, a getting started
+  guide, runnable examples for the coordinate, molecule, variation, and
+  alignment components, and feature badges on docs.rs
+  ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
+
 ## 0.5.0 - 11-15-2026
 
 ### Added

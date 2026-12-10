@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+* Expanded the crate documentation with an overview of the `compound`,
+  `polymer`, and `sequence` modules and runnable examples, and fixed a broken
+  intra-doc link on `Relation::into_nucleotides`
+  ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
+
 ## 0.3.0 - 11-15-2026
 
 ### Added

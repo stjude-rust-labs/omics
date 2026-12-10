@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#22](https://github.com/stjude-rust-labs/omics/pull/22)).
 * Moved to the Rust 2024 edition and updated dependencies
   ([#23](https://github.com/stjude-rust-labs/omics/pull/23)).
+* Expanded the crate documentation to explain the shared string conventions
+  and added a runnable example
+  ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
 
 ## 0.1.0 - 10-09-2024
 

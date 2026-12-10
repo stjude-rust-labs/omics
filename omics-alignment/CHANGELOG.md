@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+* Rewrote the crate documentation to lead with what the crate offers, with
+  examples that compute a local alignment and place it on genomic
+  coordinates, align nucleotides directly, and walk a negative-strand CIGAR
+  step by step
+  ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
+
 ## 0.1.0 - 11-15-2026
 
 ### Added
