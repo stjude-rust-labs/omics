@@ -11,8 +11,11 @@ jobs:
     name: bencher
     runs-on: ubuntu-latest
     env:
-      BENCHER_PROJECT: omics
-      BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
+      BENCHER_PROJECT: omics-pod7kwvh
+      BENCHER_API_KEY: ${{ secrets.BENCHER_API_KEY }}
+    permissions:
+      checks: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: bencherdev/bencher@main
