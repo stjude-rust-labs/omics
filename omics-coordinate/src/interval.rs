@@ -1712,15 +1712,20 @@ mod tests {
     }
 
     #[test]
-    fn contig_with_colons_round_trips() -> Result<()> {
-        let start = Coordinate::<Interbase>::try_new("assembly:chr:1", "+", 10)?;
-        let end = Coordinate::<Interbase>::try_new("assembly:chr:1", "+", 20)?;
-        let interval = Interval::try_from((start, end))?;
-        let parsed = interval.to_string().parse::<Interval<Interbase>>()?;
+    fn contig_with_colons_is_rejected() {
+        let err = Interval::<Interbase>::try_new("assembly:chr:1", "+", (10, 20)).unwrap_err();
+        assert_eq!(
+            err,
+            Error::Contig(contig::Error::InvalidCharacter {
+                value: String::from("assembly:chr:1"),
+                character: ':',
+            })
+        );
 
-        assert_eq!(parsed, interval);
-
-        Ok(())
+        assert!(matches!(
+            "assembly:chr:1:+:10-20".parse::<Interval<Interbase>>(),
+            Err(Error::Parse(ParseError::Format { .. }))
+        ));
     }
 
     #[test]

@@ -229,9 +229,13 @@
 //!
 //! #### Design Considerations
 //!
-//! There are no current or planned restrictions on what a contig can be named,
-//! as the crate needs to remain able to support all possible use cases. That
-//! said, the authors may introduce (optional) convenience methods based on
+//! Validated contig names constructed via [`Contig::try_new`] must be
+//! non-empty and must not contain the reserved serialization delimiters
+//! [`omics_core::FIELD_SEPARATOR`] (`':'`) or `';'`, ensuring that serialized
+//! coordinates, intervals, and variants round-trip through `Display` and
+//! `FromStr`. Beyond that, there are no restrictions on what a contig can be
+//! named, as the crate needs to remain able to support all possible use cases.
+//! That said, the authors may introduce (optional) convenience methods based on
 //! common naming conventions in the future, such as the detection of `chr`
 //! prefixes, which is a convention for the naming of chromosomes specifically.
 //!
