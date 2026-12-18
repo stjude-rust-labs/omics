@@ -72,14 +72,16 @@ pub(crate) fn base_interval(start: &Coordinate<Base>, len: usize) -> Option<Inte
 
 /// Builds a zero-width interbase interval at a boundary coordinate.
 pub(crate) fn interbase_interval(coordinate: &Coordinate<Interbase>) -> Interval<Interbase> {
-    // SAFETY: equal endpoints share context and form a stationary span.
-    Interval::try_from((coordinate.clone(), coordinate.clone())).unwrap()
+    Interval::try_from((coordinate.clone(), coordinate.clone()))
+        .expect("invariant: equal endpoints share context and form a stationary span")
 }
 
 /// Builds a zero-width interbase interval immediately before a base coordinate.
 pub(crate) fn interbase_interval_before_base(coordinate: &Coordinate<Base>) -> Interval<Interbase> {
-    // SAFETY: every valid base coordinate has a preceding interbase boundary.
-    let boundary = coordinate.clone().nudge_backward().unwrap();
+    let boundary = coordinate
+        .clone()
+        .nudge_backward()
+        .expect("invariant: every valid base coordinate has a preceding interbase boundary");
     interbase_interval(&boundary)
 }
 
