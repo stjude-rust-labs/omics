@@ -108,18 +108,18 @@
 //!
 //! [`omics::molecule`] models the molecules that omics data describes. It
 //! provides DNA and RNA nucleotides, the relationships between them (such as
-//! complements and transcription), DNA and RNA molecules, and the generic
-//! sequences that variants use for their alleles.
+//! complements and transcription), and generic nucleotide sequences, with
+//! `dna::Sequence` and `rna::Sequence` aliases for DNA and RNA.
 //!
 //! ```
 //! # #[cfg(feature = "molecule")]
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! use omics::molecule::Sequence;
 //! use omics::molecule::compound::Complement;
 //! use omics::molecule::polymer::dna;
-//! use omics::molecule::sequence::Sequence;
 //!
-//! let molecule = "ACGT".parse::<dna::Molecule>()?;
-//! assert_eq!(molecule.gc_content(), 0.5);
+//! let molecule = "ACGT".parse::<dna::Sequence>()?;
+//! assert_eq!(molecule.gc_content(), Some(0.5));
 //!
 //! assert_eq!(dna::Nucleotide::A.complement(), dna::Nucleotide::T);
 //!

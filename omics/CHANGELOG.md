@@ -17,6 +17,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   guide, runnable examples for the coordinate, molecule, variation, and
   alignment components, and feature badges on docs.rs
   ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
+* Updated the molecule example to use `dna::Sequence`, which replaces
+  `dna::Molecule` in `omics-molecule`.
 
 ## 0.5.0 - 11-15-2026
 

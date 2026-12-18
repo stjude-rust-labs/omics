@@ -30,7 +30,7 @@ fn deletion() -> Sv {
     Sv::try_new(vec![paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq0", Orientation::HigherFlank, 5000),
-        ".",
+        "",
     )])
     .unwrap()
 }
@@ -50,7 +50,7 @@ fn interchromosomal_translocation() -> Sv {
     Sv::try_new(vec![paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq1", Orientation::HigherFlank, 900),
-        ".",
+        "",
     )])
     .unwrap()
 }
@@ -60,17 +60,17 @@ fn intrachromosomal_translocation() -> Sv {
     let origin = paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq0", Orientation::HigherFlank, 200),
-        ".",
+        "",
     );
     let target_left = paired(
         bnd("seq0", Orientation::LowerFlank, 400),
         bnd("seq0", Orientation::HigherFlank, 100),
-        ".",
+        "",
     );
     let target_right = paired(
         bnd("seq0", Orientation::LowerFlank, 200),
         bnd("seq0", Orientation::HigherFlank, 400),
-        ".",
+        "",
     );
     Sv::try_new(vec![origin, target_left, target_right]).unwrap()
 }
@@ -80,12 +80,12 @@ fn inversion() -> Sv {
     let lower = paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq0", Orientation::LowerFlank, 300),
-        ".",
+        "",
     );
     let higher = paired(
         bnd("seq0", Orientation::HigherFlank, 100),
         bnd("seq0", Orientation::HigherFlank, 300),
-        ".",
+        "",
     );
     Sv::try_new(vec![lower, higher]).unwrap()
 }

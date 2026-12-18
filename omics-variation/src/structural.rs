@@ -292,7 +292,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     ///
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, ".".parse()?)?;
+    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
     /// let variant = StructuralVariant::try_new(vec![adjacency])?;
     /// assert_eq!(variant.adjacencies().len(), 1);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -321,7 +321,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     ///
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, ".".parse()?)?;
+    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
     /// let variant = StructuralVariant::try_new(vec![adjacency])?;
     /// assert_eq!(variant.adjacencies().len(), 1);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -344,7 +344,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     ///
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, ".".parse()?)?;
+    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
     /// let variant = StructuralVariant::try_new(vec![adjacency])?;
     /// assert_eq!(variant.kind(), Kind::Deletion);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -635,7 +635,7 @@ mod tests {
         let adjacency = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
         assert_eq!(Sv::try_new(vec![adjacency]).unwrap().kind(), Kind::Deletion);
     }
@@ -645,7 +645,7 @@ mod tests {
         let adjacency = paired(
             bnd(Orientation::HigherFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         assert_eq!(
             Sv::try_new(vec![adjacency]).unwrap().kind(),
@@ -670,7 +670,7 @@ mod tests {
     fn it_classifies_an_interchromosomal_translocation() {
         let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100).unwrap();
         let b = Breakend::try_new("seq1", Orientation::HigherFlank, 200).unwrap();
-        let adjacency = Adjacency::try_new_paired(a, b, ".".parse().unwrap()).unwrap();
+        let adjacency = Adjacency::try_new_paired(a, b, dna::Sequence::empty()).unwrap();
         assert_eq!(
             Sv::try_new(vec![adjacency]).unwrap().kind(),
             Kind::Translocation {
@@ -686,7 +686,7 @@ mod tests {
         // reverse-complemented, so the join folds back.
         let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100).unwrap();
         let b = Breakend::try_new("seq1", Orientation::LowerFlank, 200).unwrap();
-        let adjacency = Adjacency::try_new_paired(a, b, ".".parse().unwrap()).unwrap();
+        let adjacency = Adjacency::try_new_paired(a, b, dna::Sequence::empty()).unwrap();
         assert_eq!(
             Sv::try_new(vec![adjacency]).unwrap().kind(),
             Kind::Translocation {
@@ -708,7 +708,7 @@ mod tests {
         let adjacency = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         assert_eq!(Sv::try_new(vec![adjacency]).unwrap().kind(), Kind::Complex);
     }
@@ -720,12 +720,12 @@ mod tests {
         let lower = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         let higher = paired(
             bnd(Orientation::HigherFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
         assert_eq!(
             Sv::try_new(vec![lower, higher]).unwrap().kind(),
@@ -741,12 +741,12 @@ mod tests {
         let lower = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 300),
-            ".",
+            "",
         );
         let higher = paired(
             bnd(Orientation::HigherFlank, 100),
             bnd(Orientation::HigherFlank, 300),
-            ".",
+            "",
         );
         assert_eq!(
             Sv::try_new(vec![lower, higher]).unwrap().kind(),
@@ -761,17 +761,17 @@ mod tests {
         let origin = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
         let target_left = paired(
             bnd(Orientation::LowerFlank, 400),
             bnd(Orientation::HigherFlank, 100),
-            ".",
+            "",
         );
         let target_right = paired(
             bnd(Orientation::LowerFlank, 200),
             bnd(Orientation::HigherFlank, 400),
-            ".",
+            "",
         );
         assert_eq!(
             Sv::try_new(vec![origin, target_left, target_right])
@@ -789,12 +789,12 @@ mod tests {
         let one = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         let two = paired(
             bnd(Orientation::LowerFlank, 300),
             bnd(Orientation::LowerFlank, 400),
-            ".",
+            "",
         );
         assert_eq!(Sv::try_new(vec![one, two]).unwrap().kind(), Kind::Complex);
     }
@@ -808,17 +808,17 @@ mod tests {
         let one = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
         let two = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::HigherFlank, 300),
-            ".",
+            "",
         );
         let three = paired(
             bnd(Orientation::LowerFlank, 200),
             bnd(Orientation::HigherFlank, 300),
-            ".",
+            "",
         );
         assert_eq!(
             Sv::try_new(vec![one, two, three]).unwrap().kind(),
@@ -859,17 +859,17 @@ mod tests {
         let fold_back = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         let two = paired(
             bnd(Orientation::LowerFlank, 400),
             bnd(Orientation::HigherFlank, 100),
-            ".",
+            "",
         );
         let three = paired(
             bnd(Orientation::LowerFlank, 200),
             bnd(Orientation::HigherFlank, 400),
-            ".",
+            "",
         );
         assert_eq!(
             Sv::try_new(vec![fold_back, two, three]).unwrap().kind(),
@@ -882,12 +882,12 @@ mod tests {
         let lower = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         let higher = paired(
             bnd(Orientation::HigherFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
 
         let canonical = Sv::try_new(vec![lower.clone(), higher.clone()]).unwrap();
@@ -912,7 +912,7 @@ mod tests {
         let adjacency = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
         round_trip(Sv::try_new(vec![adjacency]).unwrap(), Kind::Deletion);
     }
@@ -931,7 +931,7 @@ mod tests {
     fn it_round_trips_an_interchromosomal_translocation() {
         let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100).unwrap();
         let b = Breakend::try_new("seq1", Orientation::HigherFlank, 200).unwrap();
-        let adjacency = Adjacency::try_new_paired(a, b, ".".parse().unwrap()).unwrap();
+        let adjacency = Adjacency::try_new_paired(a, b, dna::Sequence::empty()).unwrap();
         round_trip(
             Sv::try_new(vec![adjacency]).unwrap(),
             Kind::Translocation {
@@ -946,17 +946,17 @@ mod tests {
         let origin = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
         let target_left = paired(
             bnd(Orientation::LowerFlank, 400),
             bnd(Orientation::HigherFlank, 100),
-            ".",
+            "",
         );
         let target_right = paired(
             bnd(Orientation::LowerFlank, 200),
             bnd(Orientation::HigherFlank, 400),
-            ".",
+            "",
         );
         round_trip(
             Sv::try_new(vec![origin, target_left, target_right]).unwrap(),
@@ -972,12 +972,12 @@ mod tests {
         let lower = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         let higher = paired(
             bnd(Orientation::HigherFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
         round_trip(Sv::try_new(vec![lower, higher]).unwrap(), Kind::Inversion);
     }
@@ -987,7 +987,7 @@ mod tests {
         let adjacency = paired(
             bnd(Orientation::HigherFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         round_trip(
             Sv::try_new(vec![adjacency]).unwrap(),
@@ -1019,12 +1019,12 @@ mod tests {
         let lower = paired(
             bnd(Orientation::LowerFlank, 100),
             bnd(Orientation::LowerFlank, 200),
-            ".",
+            "",
         );
         let higher = paired(
             bnd(Orientation::HigherFlank, 100),
             bnd(Orientation::HigherFlank, 200),
-            ".",
+            "",
         );
 
         let canonical = Sv::try_new(vec![lower.clone(), higher.clone()]).unwrap();

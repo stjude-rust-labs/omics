@@ -45,7 +45,7 @@
 //!
 //! let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
 //! let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-//! let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, ".".parse()?)?;
+//! let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
 //! let variant = StructuralVariant::try_new(vec![adjacency])?;
 //! assert_eq!(variant.kind(), StructuralKind::Deletion);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
@@ -230,13 +230,14 @@ use omics_coordinate::system::Base;
 use omics_coordinate::system::Interbase;
 use omics_core::FIELD_SEPARATOR;
 use omics_molecule::compound::Nucleotide;
-use omics_molecule::sequence::Sequence;
 use thiserror::Error;
 
+mod allele;
 pub mod copy_number;
 pub mod small;
 pub mod structural;
 
+pub use allele::AlleleTokenError;
 /// The small-variant module, retained at its historical path.
 pub use small as variant;
 use small::Alteration;
@@ -287,11 +288,11 @@ pub enum Error {
 
     /// The reference allele failed to parse.
     #[error("reference allele parse error: {0}")]
-    ReferenceSequence(omics_molecule::sequence::ParseError),
+    ReferenceSequence(AlleleTokenError),
 
     /// The alternate allele failed to parse.
     #[error("alternate allele parse error: {0}")]
-    AlternateSequence(omics_molecule::sequence::ParseError),
+    AlternateSequence(AlleleTokenError),
 
     /// The alleles did not form a valid alteration (both-empty or identical).
     #[error(transparent)]
@@ -587,12 +588,8 @@ impl<N: Nucleotide> FromStr for Variant<N> {
                 position: position.to_owned(),
             })?;
 
-        let reference = reference
-            .parse::<Sequence<N>>()
-            .map_err(Error::ReferenceSequence)?;
-        let alternate = alternate
-            .parse::<Sequence<N>>()
-            .map_err(Error::AlternateSequence)?;
+        let reference = allele::parse_token(reference).map_err(Error::ReferenceSequence)?;
+        let alternate = allele::parse_token(alternate).map_err(Error::AlternateSequence)?;
         let alteration = Alteration::try_new(reference, alternate)?;
         let kind = alteration.kind();
         let expected_qualifier = PositionQualifier::for_kind(kind);
@@ -678,8 +675,8 @@ impl<N: Nucleotide> std::fmt::Display for Variant<N> {
         write!(
             f,
             "{contig}{sep}{strand}{sep}{position}{sep}{}{sep}{}",
-            alteration.reference(),
-            alteration.alternate(),
+            allele::format_token(alteration.reference()),
+            allele::format_token(alteration.alternate()),
             sep = FIELD_SEPARATOR,
         )
     }
@@ -847,6 +844,40 @@ mod tests {
             .parse::<Variant<dna::Nucleotide>>()
             .unwrap_err();
         assert!(matches!(err, Error::Alteration(variant::Error::BothEmpty)));
+    }
+
+    #[test]
+    fn it_rejects_blank_allele_tokens() {
+        let err = "seq0:+:100(i)::AT"
+            .parse::<Variant<dna::Nucleotide>>()
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            Error::ReferenceSequence(AlleleTokenError::Empty)
+        ));
+
+        let err = "seq0:+:100(b):AT:"
+            .parse::<Variant<dna::Nucleotide>>()
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            Error::AlternateSequence(AlleleTokenError::Empty)
+        ));
+        assert_eq!(
+            err.to_string(),
+            "alternate allele parse error: empty allele token (use `.` for an empty allele)"
+        );
+    }
+
+    #[test]
+    fn it_rejects_invalid_allele_tokens() {
+        let err = "seq0:+:100(b):A.:C"
+            .parse::<Variant<dna::Nucleotide>>()
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            Error::ReferenceSequence(AlleleTokenError::Sequence(_))
+        ));
     }
 
     #[test]

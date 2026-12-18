@@ -76,7 +76,7 @@ impl<N: Nucleotide> Variant<N> {
     {
         let coordinate = coordinate.try_into()?;
         let reference = reference.try_into()?;
-        let alteration = Alteration::try_new(reference, Sequence::new(Vec::new()))?;
+        let alteration = Alteration::try_new(reference, Sequence::empty())?;
         Self::try_from((coordinate, alteration))
     }
 
@@ -183,12 +183,12 @@ impl<N: Nucleotide> TryFrom<(Coordinate<Base>, Alteration<N>)> for Variant<N> {
     /// ```
     /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::system::Base;
-    /// use omics_molecule::polymer::dna::Nucleotide;
+    /// use omics_molecule::polymer::dna;
     /// use omics_variation::variant::Alteration;
     /// use omics_variation::variant::deletion::Variant;
     ///
     /// let coordinate = Coordinate::<Base>::try_from("seq0:+:100")?;
-    /// let alteration = Alteration::<Nucleotide>::try_new("AT".parse()?, ".".parse()?)?;
+    /// let alteration = Alteration::<dna::Nucleotide>::try_new("AT".parse()?, dna::Sequence::empty())?;
     /// let variant = Variant::try_from((coordinate, alteration))?;
     /// assert_eq!(variant.reference().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -238,7 +238,7 @@ mod tests {
         let coordinate = Coordinate::<Base>::try_from("seq0:+:100").unwrap();
         let alteration = Alteration::<dna::Nucleotide>::try_new(
             Sequence::try_from("AT").unwrap(),
-            Sequence::try_from(".").unwrap(),
+            Sequence::empty(),
         )
         .unwrap();
         let variant = Variant::try_from((coordinate, alteration)).unwrap();
@@ -266,7 +266,7 @@ mod tests {
 
     #[test]
     fn it_rejects_an_empty_reference() {
-        let err = Variant::<dna::Nucleotide>::try_new("seq0:+:100", ".").unwrap_err();
+        let err = Variant::<dna::Nucleotide>::try_new("seq0:+:100", Sequence::empty()).unwrap_err();
         assert!(matches!(
             err,
             KindError::Alteration(crate::small::Error::BothEmpty)

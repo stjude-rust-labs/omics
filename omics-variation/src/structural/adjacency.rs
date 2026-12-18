@@ -5,10 +5,11 @@ use std::str::FromStr;
 
 use omics_molecule::compound::Complement;
 use omics_molecule::compound::Nucleotide;
-use omics_molecule::sequence;
 use omics_molecule::sequence::Sequence;
 use thiserror::Error;
 
+use crate::allele;
+use crate::allele::AlleleTokenError;
 use crate::structural::breakend;
 use crate::structural::breakend::Breakend;
 
@@ -50,8 +51,8 @@ pub enum ParseError {
     Breakend(#[from] breakend::ParseError),
 
     /// The insertion sequence failed to parse.
-    #[error(transparent)]
-    Insertion(#[from] sequence::ParseError),
+    #[error("insertion parse error: {0}")]
+    Insertion(#[from] AlleleTokenError),
 
     /// The paired adjacency could not be constructed.
     #[error(transparent)]
@@ -102,7 +103,7 @@ impl<N: Nucleotide + Complement> PairedAdjacency<N> {
     ///
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-    /// let paired = PairedAdjacency::<dna::Nucleotide>::try_new(a, b, ".".parse()?)?;
+    /// let paired = PairedAdjacency::<dna::Nucleotide>::try_new(a, b, dna::Sequence::empty())?;
     /// assert_eq!(paired.a().position().get(), 100);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -144,7 +145,7 @@ impl<N: Nucleotide> PairedAdjacency<N> {
     /// # use omics_variation::structural::orientation::Orientation;
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-    /// let paired = PairedAdjacency::<dna::Nucleotide>::try_new(a, b, ".".parse()?)?;
+    /// let paired = PairedAdjacency::<dna::Nucleotide>::try_new(a, b, dna::Sequence::empty())?;
     /// assert_eq!(paired.a().position().get(), 100);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -163,7 +164,7 @@ impl<N: Nucleotide> PairedAdjacency<N> {
     /// # use omics_variation::structural::orientation::Orientation;
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-    /// let paired = PairedAdjacency::<dna::Nucleotide>::try_new(a, b, ".".parse()?)?;
+    /// let paired = PairedAdjacency::<dna::Nucleotide>::try_new(a, b, dna::Sequence::empty())?;
     /// assert_eq!(paired.b().position().get(), 200);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -196,7 +197,9 @@ impl<N: Nucleotide> fmt::Display for PairedAdjacency<N> {
         write!(
             f,
             "{}{ADJACENCY_SEPARATOR}{}{ADJACENCY_SEPARATOR}{}",
-            self.a, self.b, self.insertion
+            self.a,
+            self.b,
+            allele::format_token(&self.insertion)
         )
     }
 }
@@ -279,7 +282,8 @@ impl<N: Nucleotide> fmt::Display for SingleAdjacency<N> {
         write!(
             f,
             "{}{ADJACENCY_SEPARATOR}{OPEN_SIDE}{ADJACENCY_SEPARATOR}{}",
-            self.breakend, self.insertion
+            self.breakend,
+            allele::format_token(&self.insertion)
         )
     }
 }
@@ -294,6 +298,8 @@ impl<N: Nucleotide> fmt::Display for SingleAdjacency<N> {
 /// An adjacency serializes as three `::`-separated fields. A paired adjacency
 /// renders both breakends and its insertion, while a single-ended one renders
 /// its one breakend, a literal `.` marking the open side, and its insertion.
+/// An empty insertion is written as `.`, and a blank insertion field is
+/// rejected.
 ///
 /// # Examples
 ///
@@ -331,7 +337,7 @@ impl<N: Nucleotide + Complement> Adjacency<N> {
     ///
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
-    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, ".".parse()?)?;
+    /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
     /// assert!(matches!(adjacency, Adjacency::Paired(_)));
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -383,7 +389,7 @@ impl<N: Nucleotide + Complement> FromStr for Adjacency<N> {
             return Err(ParseError::Format(s.to_string()));
         };
 
-        let insertion = insertion.parse::<Sequence<N>>()?;
+        let insertion = allele::parse_token(insertion)?;
 
         if *middle == OPEN_SIDE {
             let breakend = first.parse::<Breakend>()?;
@@ -417,8 +423,9 @@ mod tests {
         let lo = bnd("seq0", Orientation::LowerFlank, 100);
         let hi = bnd("seq0", Orientation::HigherFlank, 200);
 
-        let forward = Adjacency::try_new_paired(lo.clone(), hi.clone(), seq(".")).unwrap();
-        let backward = Adjacency::try_new_paired(hi, lo, seq(".")).unwrap();
+        let forward =
+            Adjacency::try_new_paired(lo.clone(), hi.clone(), dna::Sequence::empty()).unwrap();
+        let backward = Adjacency::try_new_paired(hi, lo, dna::Sequence::empty()).unwrap();
         assert_eq!(forward, backward);
     }
 
@@ -451,7 +458,7 @@ mod tests {
     fn it_rejects_the_identity_join() {
         let a = bnd("seq0", Orientation::LowerFlank, 100);
         let b = bnd("seq0", Orientation::HigherFlank, 100);
-        let err = Adjacency::try_new_paired(a, b, seq(".")).unwrap_err();
+        let err = Adjacency::try_new_paired(a, b, dna::Sequence::empty()).unwrap_err();
         assert!(matches!(err, Error::IdentityJoin));
     }
 
@@ -482,7 +489,7 @@ mod tests {
         let empty = Adjacency::try_new_paired(
             bnd("seq0", Orientation::LowerFlank, 100),
             bnd("seq0", Orientation::LowerFlank, 100),
-            seq("."),
+            dna::Sequence::empty(),
         )
         .unwrap_err();
         assert!(matches!(empty, Error::SelfJunction));
@@ -520,7 +527,7 @@ mod tests {
         let adjacency = Adjacency::try_new_paired(
             bnd("seq0", Orientation::LowerFlank, 100),
             bnd("seq0", Orientation::HigherFlank, 200),
-            seq("."),
+            dna::Sequence::empty(),
         )
         .unwrap();
         assert_eq!(adjacency.to_string(), "seq0:>:100(i)::seq0:<:200(i)::.");
@@ -536,7 +543,10 @@ mod tests {
 
     #[test]
     fn it_round_trips_a_single_ended_adjacency_with_an_empty_insertion() {
-        let adjacency = Adjacency::new_single(bnd("seq0", Orientation::LowerFlank, 100), seq("."));
+        let adjacency = Adjacency::new_single(
+            bnd("seq0", Orientation::LowerFlank, 100),
+            dna::Sequence::empty(),
+        );
         assert_eq!(adjacency.to_string(), "seq0:>:100(i)::.::.");
         round_trip(adjacency);
     }
@@ -565,6 +575,41 @@ mod tests {
             .parse::<Adjacency<dna::Nucleotide>>()
             .unwrap_err();
         assert!(matches!(err, ParseError::Construct(Error::IdentityJoin)));
+    }
+
+    #[test]
+    fn it_round_trips_adjacency_strings() {
+        for input in [
+            "seq0:>:100(i)::seq0:<:200(i)::.",
+            "seq0:>:100(i)::seq1:<:200(i)::AT",
+            "seq0:>:100(i)::.::AT",
+            "seq0:>:100(i)::.::.",
+        ] {
+            let adjacency = input.parse::<Adjacency<dna::Nucleotide>>().unwrap();
+            assert_eq!(adjacency.to_string(), input);
+        }
+    }
+
+    #[test]
+    fn it_rejects_a_blank_insertion() {
+        for input in ["seq0:>:100(i)::seq0:<:200(i)::", "seq0:>:100(i)::.::"] {
+            let err = input.parse::<Adjacency<dna::Nucleotide>>().unwrap_err();
+            assert!(matches!(
+                err,
+                ParseError::Insertion(AlleleTokenError::Empty)
+            ));
+        }
+    }
+
+    #[test]
+    fn it_rejects_an_invalid_insertion() {
+        let err = "seq0:>:100(i)::.::AQ"
+            .parse::<Adjacency<dna::Nucleotide>>()
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            ParseError::Insertion(AlleleTokenError::Sequence(_))
+        ));
     }
 
     #[test]

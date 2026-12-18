@@ -25,7 +25,7 @@ use thiserror::Error;
 use crate::compound::Nucleotide;
 
 /// An error related to a [`Relation`].
-#[derive(Error, Debug)]
+#[derive(Error, Debug, PartialEq, Eq)]
 pub enum Error<N: Nucleotide> {
     /// Attempted to create a relation with no nucleotides.
     #[error("cannot create a relation with no nucleotides")]
@@ -45,7 +45,7 @@ type Result<T, N> = std::result::Result<T, Error<N>>;
 
 /// A relation between an expected [`Nucleotide`] and the existing
 /// [`Nucleotide`].
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Relation<N: Nucleotide> {
     /// Two nucleotides that are identical.
     Identical(N),
@@ -425,6 +425,39 @@ mod tests {
                 .to_string(),
             "cannot create a relation with no nucleotides"
         );
+
+        Ok(())
+    }
+
+    #[test]
+    fn it_compares_errors_for_equality() {
+        assert_eq!(
+            ".:.".parse::<Relation<dna::Nucleotide>>().unwrap_err(),
+            Error::Empty
+        );
+        assert_eq!(
+            Substitution::try_new(dna::Nucleotide::A, dna::Nucleotide::A).unwrap_err(),
+            substitution::Error::Identical(dna::Nucleotide::A)
+        );
+    }
+
+    #[test]
+    fn it_copies_and_hashes_relations_and_substitutions()
+    -> std::result::Result<(), Box<dyn std::error::Error>> {
+        use std::collections::HashSet;
+
+        let relation = "A:G".parse::<Relation<dna::Nucleotide>>()?;
+        let copied = relation;
+        assert_eq!(relation, copied);
+
+        let substitution = *relation.as_substitution().unwrap();
+        assert_eq!(Relation::Substitution(substitution), relation);
+
+        let relations = HashSet::from([relation, copied, Relation::Insertion(dna::Nucleotide::T)]);
+        assert_eq!(relations.len(), 2);
+
+        let substitutions = HashSet::from([substitution, substitution]);
+        assert_eq!(substitutions.len(), 1);
 
         Ok(())
     }

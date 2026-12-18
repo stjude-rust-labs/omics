@@ -69,7 +69,7 @@ fn large_deletion() {
     let adjacency = paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq0", Orientation::HigherFlank, 5000),
-        ".",
+        "",
     );
     assert_eq!(Sv::try_new(vec![adjacency]).unwrap().kind(), Kind::Deletion);
 }
@@ -92,7 +92,7 @@ fn interchromosomal_translocation() {
     let adjacency = paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq1", Orientation::HigherFlank, 900),
-        ".",
+        "",
     );
     assert_eq!(
         Sv::try_new(vec![adjacency]).unwrap().kind(),
@@ -111,17 +111,17 @@ fn intrachromosomal_translocation() {
     let origin = paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq0", Orientation::HigherFlank, 200),
-        ".",
+        "",
     );
     let target_left = paired(
         bnd("seq0", Orientation::LowerFlank, 400),
         bnd("seq0", Orientation::HigherFlank, 100),
-        ".",
+        "",
     );
     let target_right = paired(
         bnd("seq0", Orientation::LowerFlank, 200),
         bnd("seq0", Orientation::HigherFlank, 400),
-        ".",
+        "",
     );
     assert_eq!(
         Sv::try_new(vec![origin, target_left, target_right])
@@ -139,12 +139,12 @@ fn inversion() {
     let lower = paired(
         bnd("seq0", Orientation::LowerFlank, 100),
         bnd("seq0", Orientation::LowerFlank, 300),
-        ".",
+        "",
     );
     let higher = paired(
         bnd("seq0", Orientation::HigherFlank, 100),
         bnd("seq0", Orientation::HigherFlank, 300),
-        ".",
+        "",
     );
     assert_eq!(
         Sv::try_new(vec![lower, higher]).unwrap().kind(),
