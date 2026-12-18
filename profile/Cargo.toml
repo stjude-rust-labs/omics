@@ -13,7 +13,7 @@ publish = false
 [dependencies]
 omics-coordinate = { path = "../omics-coordinate" }
 
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 
 [lints]
 workspace = true
