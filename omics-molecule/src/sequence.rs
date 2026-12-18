@@ -4,11 +4,11 @@
 //! [`dna::Molecule`](crate::polymer::dna::Molecule) — an ordered run of
 //! [`Nucleotide`]s used to represent a variant allele. An empty sequence is a
 //! valid allele (it denotes a missing side of an insertion or deletion) and is
-//! rendered/parsed using [`omics_core::MISSING_NUCLEOTIDE`].
+//! rendered/parsed using [`omics_core::MISSING_TOKEN`].
 
 use std::str::FromStr;
 
-use omics_core::MISSING_NUCLEOTIDE;
+use omics_core::MISSING_TOKEN;
 use thiserror::Error;
 
 use crate::compound::Nucleotide;
@@ -182,7 +182,7 @@ impl<N: Nucleotide> FromStr for Sequence<N> {
             return Err(ParseError::EmptyToken);
         }
 
-        if s == MISSING_NUCLEOTIDE {
+        if s == MISSING_TOKEN {
             return Ok(Self(Vec::new()));
         }
 
@@ -208,7 +208,7 @@ impl<N: Nucleotide> TryFrom<&str> for Sequence<N> {
 impl<N: Nucleotide> std::fmt::Display for Sequence<N> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if self.0.is_empty() {
-            return write!(f, "{MISSING_NUCLEOTIDE}");
+            return write!(f, "{MISSING_TOKEN}");
         }
 
         for nucleotide in &self.0 {

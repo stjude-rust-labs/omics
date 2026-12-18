@@ -17,8 +17,8 @@
 
 pub mod substitution;
 
-use omics_core::MISSING_NUCLEOTIDE;
-use omics_core::VARIANT_SEPARATOR;
+use omics_core::FIELD_SEPARATOR;
+use omics_core::MISSING_TOKEN;
 pub use substitution::Substitution;
 use thiserror::Error;
 
@@ -233,7 +233,7 @@ impl<N: Nucleotide> std::str::FromStr for Relation<N> {
     type Err = Error<N>;
 
     fn from_str(s: &str) -> Result<Self, N> {
-        let parts = s.split(VARIANT_SEPARATOR).collect::<Vec<_>>();
+        let parts = s.split(FIELD_SEPARATOR).collect::<Vec<_>>();
 
         if parts.len() != 2 {
             return Err(Error::ParseError(s.to_owned()));
@@ -245,7 +245,7 @@ impl<N: Nucleotide> std::str::FromStr for Relation<N> {
         // Since we have not taken any items from the iterator, this item will
         // always unwrap.
         let reference_nucleotide = match parts.next().unwrap() {
-            MISSING_NUCLEOTIDE => None,
+            MISSING_TOKEN => None,
             v => v
                 .parse::<N>()
                 .map(Some)
@@ -256,7 +256,7 @@ impl<N: Nucleotide> std::str::FromStr for Relation<N> {
         // Since we have only taken one item from the iterator, this second item
         // will always unwrap.
         let alternate_nucleotide = match parts.next().unwrap() {
-            MISSING_NUCLEOTIDE => None,
+            MISSING_TOKEN => None,
             v => v
                 .parse::<N>()
                 .map(Some)

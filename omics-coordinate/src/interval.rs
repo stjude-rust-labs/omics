@@ -2,7 +2,7 @@
 
 use std::convert::Infallible;
 
-use omics_core::VARIANT_SEPARATOR;
+use omics_core::FIELD_SEPARATOR;
 use thiserror::Error;
 
 use crate::Contig;
@@ -1211,7 +1211,14 @@ where
     Position<S>: position::r#trait::Position<S>,
 {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}:{}:{}", self.contig(), self.strand(), self.span())
+        write!(
+            f,
+            "{}{sep}{}{sep}{}",
+            self.contig(),
+            self.strand(),
+            self.span(),
+            sep = FIELD_SEPARATOR,
+        )
     }
 }
 
@@ -1224,13 +1231,13 @@ where
 
     fn from_str(s: &str) -> Result<Self> {
         let (prefix, positions) =
-            s.rsplit_once(VARIANT_SEPARATOR)
+            s.rsplit_once(FIELD_SEPARATOR)
                 .ok_or_else(|| ParseError::Format {
                     value: s.to_owned(),
                 })?;
         let (contig, strand) =
             prefix
-                .rsplit_once(VARIANT_SEPARATOR)
+                .rsplit_once(FIELD_SEPARATOR)
                 .ok_or_else(|| ParseError::Format {
                     value: s.to_owned(),
                 })?;

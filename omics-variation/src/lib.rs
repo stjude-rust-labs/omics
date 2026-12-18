@@ -228,7 +228,7 @@ use omics_coordinate::Strand;
 use omics_coordinate::position::Number;
 use omics_coordinate::system::Base;
 use omics_coordinate::system::Interbase;
-use omics_core::VARIANT_SEPARATOR;
+use omics_core::FIELD_SEPARATOR;
 use omics_molecule::compound::Nucleotide;
 use omics_molecule::sequence::Sequence;
 use thiserror::Error;
@@ -575,7 +575,7 @@ impl<N: Nucleotide> FromStr for Variant<N> {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let parts = s.split(VARIANT_SEPARATOR).collect::<Vec<_>>();
+        let parts = s.split(FIELD_SEPARATOR).collect::<Vec<_>>();
         let (contig, strand, position, reference, alternate) = match parts.as_slice() {
             [c, p, r, a] => (*c, Strand::Positive.to_string(), *p, *r, *a),
             [c, st, p, r, a] => (*c, (*st).to_string(), *p, *r, *a),
@@ -605,7 +605,7 @@ impl<N: Nucleotide> FromStr for Variant<N> {
             });
         }
 
-        let coord = [contig, strand.as_str(), position].join(VARIANT_SEPARATOR);
+        let coord = [contig, strand.as_str(), position].join(FIELD_SEPARATOR);
 
         Ok(match kind {
             Kind::Insertion => {
@@ -680,7 +680,7 @@ impl<N: Nucleotide> std::fmt::Display for Variant<N> {
             "{contig}{sep}{strand}{sep}{position}{sep}{}{sep}{}",
             alteration.reference(),
             alteration.alternate(),
-            sep = VARIANT_SEPARATOR,
+            sep = FIELD_SEPARATOR,
         )
     }
 }
