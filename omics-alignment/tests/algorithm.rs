@@ -1,13 +1,23 @@
 //! Exhaustive oracle and public compatibility tests for the alignment
 //! algorithms.
 
+use std::collections::HashSet;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::Hash;
+use std::hash::Hasher;
+
 use omics_alignment::algorithm::Outcome;
+use omics_alignment::algorithm::PlacementError;
 use omics_alignment::algorithm::Score;
 use omics_alignment::algorithm::Scoring;
 use omics_alignment::algorithm::global;
 use omics_alignment::algorithm::local;
 use omics_alignment::algorithm::simd;
+use omics_alignment::alignment;
+use omics_alignment::cigar::Axis;
 use omics_alignment::cigar::OperationKind;
+use omics_coordinate::interbase::Coordinate;
+use omics_coordinate::position::Number;
 use omics_molecule::polymer::dna::Nucleotide;
 
 /// A move in an exhaustively enumerated alignment path.
@@ -775,4 +785,262 @@ fn simd_public_api_matches_scalar_for_1000_random_global_cases()
 fn simd_public_api_matches_scalar_for_1000_random_local_cases()
 -> Result<(), Box<dyn std::error::Error>> {
     assert_random_public_simd_local_cases(1_000)
+}
+
+/// The result type used by placement tests.
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+/// Returns a local outcome whose CIGAR is `3=` over reference `3..6` and
+/// query `1..4`.
+fn offset_local_outcome() -> Result<Outcome, Box<dyn std::error::Error>> {
+    let scoring = Scoring::try_new(2, -3, -2, -1)?;
+    let outcome = local(b"CCCACGT", b"GACGG", scoring)?.ok_or("no local alignment")?;
+    assert_eq!(outcome.cigar().to_string(), "3=");
+    assert_eq!(outcome.reference_range(), &(3..6));
+    assert_eq!(outcome.query_range(), &(1..4));
+    Ok(outcome)
+}
+
+/// Returns the hash of `value` under the standard library's default hasher.
+fn hash_of<T: Hash>(value: &T) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    value.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Asserts that equal values hash equally and deduplicate in a `HashSet`.
+fn assert_hash_agrees<T: Clone + Eq + Hash + std::fmt::Debug>(value: T, other: T) {
+    assert_ne!(value, other);
+    assert_eq!(hash_of(&value), hash_of(&value.clone()));
+    let set = [value.clone(), value.clone(), other.clone()]
+        .into_iter()
+        .collect::<HashSet<_>>();
+    assert_eq!(set.len(), 2);
+    assert!(set.contains(&value));
+    assert!(set.contains(&other));
+}
+
+#[test]
+fn places_local_outcome_on_every_strand_combination() -> TestResult {
+    let cases = [
+        ("+", "+", "103", "106", "11", "14"),
+        ("+", "-", "103", "106", "9", "6"),
+        ("-", "+", "97", "94", "11", "14"),
+        ("-", "-", "97", "94", "9", "6"),
+    ];
+
+    for (reference_strand, query_strand, reference_start, reference_end, query_start, query_end) in
+        cases
+    {
+        let reference_origin = format!("chr1:{reference_strand}:100").parse::<Coordinate>()?;
+        let query_origin = format!("read1:{query_strand}:10").parse::<Coordinate>()?;
+        let alignment = offset_local_outcome()?.into_alignment(reference_origin, query_origin)?;
+
+        assert_eq!(
+            alignment.reference_start().to_string(),
+            format!("chr1:{reference_strand}:{reference_start}")
+        );
+        assert_eq!(
+            alignment.reference_end().to_string(),
+            format!("chr1:{reference_strand}:{reference_end}")
+        );
+        assert_eq!(
+            alignment.query_start().to_string(),
+            format!("read1:{query_strand}:{query_start}")
+        );
+        assert_eq!(
+            alignment.query_end().to_string(),
+            format!("read1:{query_strand}:{query_end}")
+        );
+
+        let steps = alignment
+            .steps()
+            .map(|step| {
+                (
+                    step.operation().to_string(),
+                    step.reference().map(|interval| interval.to_string()),
+                    step.query().map(|interval| interval.to_string()),
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            steps,
+            [(
+                "3=".to_string(),
+                Some(format!(
+                    "chr1:{reference_strand}:{reference_start}-{reference_end}"
+                )),
+                Some(format!("read1:{query_strand}:{query_start}-{query_end}")),
+            )]
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn placement_reports_out_of_bounds_starts_reference_first() -> TestResult {
+    let reference_high = Coordinate::try_new("chr1", "+", Number::MAX - 2)?;
+    let reference_low = Coordinate::try_new("chr1", "-", 2)?;
+    let reference_ok = Coordinate::try_new("chr1", "+", 0)?;
+    let query_high = Coordinate::try_new("read1", "+", Number::MAX)?;
+    let query_low = Coordinate::try_new("read1", "-", 0)?;
+    let query_ok = Coordinate::try_new("read1", "+", 0)?;
+
+    let cases = [
+        (
+            reference_high.clone(),
+            query_low.clone(),
+            Axis::Reference,
+            reference_high.clone(),
+            3,
+        ),
+        (
+            reference_low.clone(),
+            query_high.clone(),
+            Axis::Reference,
+            reference_low.clone(),
+            3,
+        ),
+        (
+            reference_high.clone(),
+            query_ok.clone(),
+            Axis::Reference,
+            reference_high,
+            3,
+        ),
+        (
+            reference_low.clone(),
+            query_ok,
+            Axis::Reference,
+            reference_low,
+            3,
+        ),
+        (
+            reference_ok.clone(),
+            query_high.clone(),
+            Axis::Query,
+            query_high,
+            1,
+        ),
+        (reference_ok, query_low.clone(), Axis::Query, query_low, 1),
+    ];
+
+    for (reference_origin, query_origin, axis, origin, offset) in cases {
+        let error = offset_local_outcome()?
+            .into_alignment(reference_origin, query_origin)
+            .unwrap_err();
+        assert_eq!(
+            error,
+            PlacementError::StartOutOfBounds {
+                axis,
+                origin,
+                offset,
+            }
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn placement_reports_cigar_replay_out_of_bounds() -> TestResult {
+    let reference_origin = Coordinate::try_new("chr1", "+", Number::MAX - 4)?;
+    let query_origin = Coordinate::try_new("read1", "+", 0)?;
+    let outcome = offset_local_outcome()?;
+    let operation = *outcome.cigar().iter().next().ok_or("empty CIGAR")?;
+
+    let error = outcome
+        .into_alignment(reference_origin, query_origin)
+        .unwrap_err();
+    assert_eq!(
+        error,
+        PlacementError::Alignment(alignment::Error::OutOfBounds {
+            operation_index: 0,
+            operation,
+            axis: Axis::Reference,
+            coordinate: Coordinate::try_new("chr1", "+", Number::MAX - 1)?,
+        })
+    );
+
+    let query_origin = Coordinate::try_new("read1", "-", 3)?;
+    let error = offset_local_outcome()?
+        .into_alignment(Coordinate::try_new("chr1", "+", 0)?, query_origin)
+        .unwrap_err();
+    assert_eq!(
+        error,
+        PlacementError::Alignment(alignment::Error::OutOfBounds {
+            operation_index: 0,
+            operation,
+            axis: Axis::Query,
+            coordinate: Coordinate::try_new("read1", "-", 2)?,
+        })
+    );
+
+    Ok(())
+}
+
+#[test]
+fn places_gap_only_global_outcomes() -> TestResult {
+    let scoring = Scoring::try_new(2, -3, -2, -1)?;
+
+    let insertion = global(b"", b"ACG", scoring)?;
+    assert_eq!(insertion.cigar().to_string(), "3I");
+    let alignment = insertion.into_alignment(
+        "chr1:+:50".parse::<Coordinate>()?,
+        "read1:-:3".parse::<Coordinate>()?,
+    )?;
+    assert_eq!(alignment.reference_start().to_string(), "chr1:+:50");
+    assert_eq!(alignment.reference_end().to_string(), "chr1:+:50");
+    assert_eq!(alignment.query_start().to_string(), "read1:-:3");
+    assert_eq!(alignment.query_end().to_string(), "read1:-:0");
+    let steps = alignment.steps().collect::<Vec<_>>();
+    assert_eq!(steps.len(), 1);
+    assert!(steps[0].reference().is_none());
+    assert_eq!(
+        steps[0].query().map(|interval| interval.to_string()),
+        Some("read1:-:3-0".to_string())
+    );
+
+    let deletion = global(b"ACG", b"", scoring)?;
+    assert_eq!(deletion.cigar().to_string(), "3D");
+    let alignment = deletion.into_alignment(
+        "chr1:-:50".parse::<Coordinate>()?,
+        "read1:+:0".parse::<Coordinate>()?,
+    )?;
+    assert_eq!(alignment.reference_start().to_string(), "chr1:-:50");
+    assert_eq!(alignment.reference_end().to_string(), "chr1:-:47");
+    assert_eq!(alignment.query_start().to_string(), "read1:+:0");
+    assert_eq!(alignment.query_end().to_string(), "read1:+:0");
+    let steps = alignment.steps().collect::<Vec<_>>();
+    assert_eq!(steps.len(), 1);
+    assert_eq!(
+        steps[0].reference().map(|interval| interval.to_string()),
+        Some("chr1:-:50-47".to_string())
+    );
+    assert!(steps[0].query().is_none());
+
+    Ok(())
+}
+
+#[test]
+fn hash_agrees_with_equality_for_core_types() -> TestResult {
+    let scoring = Scoring::try_new(2, -3, -2, -1)?;
+    let other_scoring = Scoring::try_new(1, -1, -1, -1)?;
+    assert_hash_agrees(scoring, other_scoring);
+
+    let outcome = global(b"ACGT", b"ACT", scoring)?;
+    let other_outcome = global(b"ACGT", b"AGT", scoring)?;
+    assert_hash_agrees(outcome.clone(), other_outcome.clone());
+    assert_hash_agrees(outcome.cigar().clone(), "4M".parse()?);
+
+    let origin = "chr1:+:0".parse::<Coordinate>()?;
+    let alignment = outcome.into_alignment(origin.clone(), origin.clone())?;
+    let other_alignment = other_outcome.into_alignment(origin.clone(), origin)?;
+    assert_hash_agrees(alignment.clone(), other_alignment);
+
+    let steps = alignment.steps().collect::<Vec<_>>();
+    assert_hash_agrees(steps[0].clone(), steps[1].clone());
+
+    Ok(())
 }

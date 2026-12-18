@@ -181,7 +181,6 @@
 //! ```
 //! # #[cfg(feature = "alignment")]
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! use omics::alignment::Alignment;
 //! use omics::alignment::algorithm;
 //! use omics::alignment::algorithm::Scoring;
 //! use omics::coordinate::interbase::Coordinate;
@@ -192,9 +191,9 @@
 //! assert_eq!(outcome.cigar().to_string(), "3=1D4=");
 //!
 //! // Place the alignment on the genome.
-//! let reference_start = "chr1:+:1000".parse::<Coordinate>()?;
-//! let read_start = "read1:+:0".parse::<Coordinate>()?;
-//! let alignment = Alignment::try_new(reference_start, read_start, outcome.cigar().clone())?;
+//! let reference_origin = "chr1:+:1000".parse::<Coordinate>()?;
+//! let read_origin = "read1:+:0".parse::<Coordinate>()?;
+//! let alignment = outcome.into_alignment(reference_origin, read_origin)?;
 //!
 //! // The deletion covers one reference base and no read bases.
 //! let deletion = alignment.steps().nth(1).unwrap();

@@ -9,6 +9,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+* Updated the alignment example to place the outcome on the genome with
+  `Outcome::into_alignment`.
+
 * The `variation` feature now also enables the `coordinate` and `molecule`
   features. Variants are built from coordinates and nucleotides, so those
   modules are needed to name the types that `omics::variation` uses
