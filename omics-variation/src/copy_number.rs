@@ -760,8 +760,9 @@ impl FromStr for Variant {
     /// assert_eq!(variant.contig().as_str(), "chr1");
     /// assert_eq!(variant.count().get(), 3);
     ///
-    /// let variant = "assembly:chr1:100-200(i):3/2".parse::<Variant>()?;
-    /// assert_eq!(variant.contig().as_str(), "assembly:chr1");
+    /// let variant = "GL000195.1:100-200(i):3/2".parse::<Variant>()?;
+    /// assert_eq!(variant.contig().as_str(), "GL000195.1");
+    /// assert!("assembly:chr1:100-200(i):3/2".parse::<Variant>().is_err());
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```

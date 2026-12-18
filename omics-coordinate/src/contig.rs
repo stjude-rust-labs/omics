@@ -3,6 +3,7 @@
 use std::convert::Infallible;
 use std::sync::Arc;
 
+use omics_core::FIELD_SEPARATOR;
 use thiserror::Error;
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -15,6 +16,15 @@ pub enum Error {
     /// An empty contig name was provided.
     #[error("contig name cannot be empty")]
     Empty,
+
+    /// A contig name contained a reserved serialization delimiter.
+    #[error("contig name `{value}` cannot contain reserved delimiter `{character}`")]
+    InvalidCharacter {
+        /// The rejected contig name.
+        value: String,
+        /// The reserved delimiter character found in `value`.
+        character: char,
+    },
 }
 
 impl From<Infallible> for Error {
@@ -48,7 +58,9 @@ pub struct Contig(Arc<str>);
 impl Contig {
     /// Attempts to create a new contig.
     ///
-    /// Returns an error if the contig name is empty.
+    /// Returns an error if the contig name is empty or contains a reserved
+    /// serialization delimiter: [`omics_core::FIELD_SEPARATOR`] (`':'`, which
+    /// also forbids `"::"`) or `';'`.
     ///
     /// # Examples
     ///
@@ -58,8 +70,10 @@ impl Contig {
     /// let contig = Contig::try_new("chr1")?;
     /// assert_eq!(contig.as_str(), "chr1");
     ///
-    /// // Empty contig names are rejected
+    /// // Empty contig names and reserved delimiters are rejected
     /// assert!(Contig::try_new("").is_err());
+    /// assert!(Contig::try_new("chr1:1").is_err());
+    /// assert!(Contig::try_new("chr1;chr2").is_err());
     ///
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -68,14 +82,25 @@ impl Contig {
         if s.is_empty() {
             return Err(Error::Empty);
         }
+        if let Some(character) = s
+            .chars()
+            .find(|&ch| FIELD_SEPARATOR.contains(ch) || ch == ';')
+        {
+            return Err(Error::InvalidCharacter {
+                value: s,
+                character,
+            });
+        }
         Ok(Self(Arc::from(s)))
     }
 
-    /// Creates a new contig without validating that the name is non-empty.
+    /// Creates a new contig without validating its name.
     ///
     /// This function is safe to call, but the caller is responsible for the
-    /// non-empty invariant that [`Contig::try_new`] enforces. An empty name
-    /// serializes coordinates and intervals to strings such as `:+:1` that
+    /// non-empty and delimiter-free invariants that [`Contig::try_new`]
+    /// enforces (no [`omics_core::FIELD_SEPARATOR`] / `':'`, `"::"`, or `';'`).
+    /// An empty name or one containing reserved delimiters can serialize
+    /// coordinates, intervals, and variants to strings such as `:+:1` that
     /// cannot be parsed back. Use [`Contig::try_new`] for untrusted input.
     ///
     /// # Examples
@@ -144,14 +169,10 @@ mod tests {
 
     #[test]
     fn try_new_valid() {
-        let contig = Contig::try_new("chr1").expect("valid contig name");
-        assert_eq!(contig.as_str(), "chr1");
-
-        let contig = Contig::try_new("seq0").expect("valid contig name");
-        assert_eq!(contig.as_str(), "seq0");
-
-        let contig = Contig::try_new("X").expect("valid contig name");
-        assert_eq!(contig.as_str(), "X");
+        for name in ["chr1", "seq0", "X", "GL000195.1", "HLA-A", "chr1_random"] {
+            let contig = Contig::try_new(name).expect("valid contig name");
+            assert_eq!(contig.as_str(), name);
+        }
     }
 
     #[test]
@@ -159,6 +180,57 @@ mod tests {
         let err = Contig::try_new("").expect_err("empty contig name should fail");
         assert_eq!(err, Error::Empty);
         assert_eq!(err.to_string(), "contig name cannot be empty");
+    }
+
+    #[test]
+    fn try_new_invalid_delimiter() {
+        for (value, character) in [("chr1:1", ':'), ("a::b", ':'), ("chr1;chr2", ';')] {
+            let err = Contig::try_new(value).expect_err("delimiter in contig name should fail");
+            assert_eq!(
+                err,
+                Error::InvalidCharacter {
+                    value: value.to_owned(),
+                    character,
+                }
+            );
+            assert_eq!(
+                err.to_string(),
+                format!("contig name `{value}` cannot contain reserved delimiter `{character}`")
+            );
+        }
+    }
+
+    #[test]
+    fn round_trip_valid_special_contigs() -> std::result::Result<(), Box<dyn std::error::Error>> {
+        use crate::Coordinate;
+        use crate::Interval;
+        use crate::system::Base;
+        use crate::system::Interbase;
+
+        for name in ["GL000195.1", "HLA-A", "chr1_random"] {
+            let coord_i = Coordinate::<Interbase>::try_new(name, "+", 10)?;
+            assert_eq!(
+                coord_i.to_string().parse::<Coordinate<Interbase>>()?,
+                coord_i
+            );
+
+            let coord_b = Coordinate::<Base>::try_new(name, "-", 10)?;
+            assert_eq!(coord_b.to_string().parse::<Coordinate<Base>>()?, coord_b);
+
+            let interval_i = Interval::<Interbase>::try_new(name, "+", (10, 20))?;
+            assert_eq!(
+                interval_i.to_string().parse::<Interval<Interbase>>()?,
+                interval_i
+            );
+
+            let interval_b = Interval::<Base>::try_new(name, "-", (20, 10))?;
+            assert_eq!(
+                interval_b.to_string().parse::<Interval<Base>>()?,
+                interval_b
+            );
+        }
+
+        Ok(())
     }
 
     #[test]

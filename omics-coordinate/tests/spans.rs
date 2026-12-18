@@ -340,8 +340,8 @@ fn consumes_interval_into_span() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
-fn interval_strings_round_trip_with_colon_contigs() -> Result<(), Box<dyn std::error::Error>> {
-    for value in ["seq0:+:10-20", "assembly:chr:1:-:20-10"] {
+fn interval_strings_round_trip_with_valid_contigs() -> Result<(), Box<dyn std::error::Error>> {
+    for value in ["seq0:+:10-20", "GL000195.1:-:20-10", "HLA-A:+:10-20"] {
         let interval = value.parse::<Interval<Interbase>>()?;
 
         assert_eq!(interval.to_string(), value);
@@ -350,6 +350,12 @@ fn interval_strings_round_trip_with_colon_contigs() -> Result<(), Box<dyn std::e
             interval
         );
     }
+
+    assert!(
+        "assembly:chr:1:-:20-10"
+            .parse::<Interval<Interbase>>()
+            .is_err()
+    );
 
     Ok(())
 }

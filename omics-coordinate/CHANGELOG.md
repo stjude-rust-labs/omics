@@ -71,6 +71,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `Position<S>` now stores its coordinate system as a `PhantomData<S>`
   marker, and `Coordinate<S>` no longer stores a separate system field. The
   `Debug` output of `Coordinate` no longer includes a `system` field.
+* `Contig::try_new` now rejects names containing the reserved serialization
+  delimiters `omics_core::FIELD_SEPARATOR` (`':'`, which also forbids `"::"`)
+  or `';'`, returning `contig::Error::InvalidCharacter { value, character }`.
+  This supersedes the `0.5.0` behavior of preserving colons in contig names
+  when parsing coordinates and intervals so validated contigs round-trip
+  cleanly across `Coordinate`, `Interval`, `SmallVariant`, `Breakend`,
+  `StructuralVariant`, and `CopyNumberVariant`.
 
 ## 0.5.0 - 11-15-2026
 
