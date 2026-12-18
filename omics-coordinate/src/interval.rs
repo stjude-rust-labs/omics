@@ -6,7 +6,6 @@ use omics_core::FIELD_SEPARATOR;
 use thiserror::Error;
 
 use crate::Contig;
-use crate::Position;
 use crate::Span;
 use crate::Strand;
 use crate::System;
@@ -206,29 +205,8 @@ impl From<Infallible> for Error {
 /// A [`Result`](std::result::Result) with an [`Error`](enum@Error).
 pub type Result<T> = std::result::Result<T, Error>;
 
-////////////////////////////////////////////////////////////////////////////////////////
-// The `Coordinate` trait
-////////////////////////////////////////////////////////////////////////////////////////
-
-/// Traits related to a coordinate.
-pub mod r#trait {
-    use super::*;
-    use crate::system::Base;
-
-    /// Requirements to be an interval.
-    #[allow(clippy::len_without_is_empty)]
-    pub trait Interval<S: System> {
-        /// Returns whether or not the entity at the in-base coordinate is
-        /// contained within this interval.
-        fn contains_entity(&self, coordinate: &Coordinate<Base>) -> bool;
-
-        /// Gets the number of member contained within the interval.
-        fn count_entities(&self) -> Number;
-    }
-}
-
 /// An interval.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Interval<S: System> {
     /// The contig.
     contig: Contig,
@@ -240,11 +218,7 @@ pub struct Interval<S: System> {
     span: Span<S>,
 }
 
-impl<S: System> Interval<S>
-where
-    Interval<S>: r#trait::Interval<S>,
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> Interval<S> {
     /// Creates an interval from a contig, a strand, and a span.
     ///
     /// Each argument is either an existing value or something that converts
@@ -761,7 +735,9 @@ where
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn contains_entity(&self, coordinate: &Coordinate<Base>) -> bool {
-        <Self as r#trait::Interval<S>>::contains_entity(self, coordinate)
+        self.contig() == coordinate.contig()
+            && self.strand() == coordinate.strand()
+            && self.span.contains_entity(coordinate.position())
     }
 
     /// Counts the number of entities in the interval.
@@ -808,7 +784,7 @@ where
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn count_entities(&self) -> Number {
-        <Self as r#trait::Interval<S>>::count_entities(self)
+        self.span.count_entities()
     }
 
     /// Consumes `self` and clamps an interval by another interval.
@@ -1144,11 +1120,7 @@ where
     }
 }
 
-impl<S: System> TryFrom<(Coordinate<S>, Coordinate<S>)> for Interval<S>
-where
-    Interval<S>: r#trait::Interval<S>,
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> TryFrom<(Coordinate<S>, Coordinate<S>)> for Interval<S> {
     type Error = Error;
 
     /// Creates an interval from a `(start, end)` pair of coordinates.
@@ -1205,11 +1177,7 @@ where
 // Trait implementations
 ////////////////////////////////////////////////////////////////////////////////////////
 
-impl<S: System> std::fmt::Display for Interval<S>
-where
-    Interval<S>: r#trait::Interval<S>,
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> std::fmt::Display for Interval<S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
@@ -1222,11 +1190,7 @@ where
     }
 }
 
-impl<S: System> std::str::FromStr for Interval<S>
-where
-    Interval<S>: r#trait::Interval<S>,
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> std::str::FromStr for Interval<S> {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self> {

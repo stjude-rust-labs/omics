@@ -1,7 +1,6 @@
 //! Base spans.
 
 use crate::Position;
-use crate::position::Number;
 use crate::span::Direction;
 use crate::system::Base;
 use crate::system::Interbase;
@@ -60,19 +59,5 @@ impl Span {
             Position::<Interbase>::new(start),
             Position::<Interbase>::new(end),
         ))
-    }
-}
-
-impl super::r#trait::Span<Base> for Span {
-    fn contains_entity(&self, position: &Position<Base>) -> bool {
-        self.contains_position(position)
-    }
-
-    fn count_entities(&self) -> Number {
-        self.start().distance_unchecked(self.end()) + 1
-    }
-
-    fn is_empty(&self) -> bool {
-        false
     }
 }

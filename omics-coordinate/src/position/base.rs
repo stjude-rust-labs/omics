@@ -1,13 +1,9 @@
 //! Base positions.
 
-mod addition;
-mod subtraction;
-
 use std::num::NonZero;
 
 use crate::position::Error;
 use crate::position::Number;
-use crate::position::ParseError;
 use crate::position::Result;
 use crate::system::Base;
 
@@ -55,10 +51,7 @@ impl Position {
             });
         }
 
-        Ok(Self {
-            system: Base,
-            value,
-        })
+        Ok(Self::new_unchecked(value))
     }
 }
 
@@ -66,34 +59,11 @@ impl Position {
 // Trait implementations
 ////////////////////////////////////////////////////////////////////////////////////////
 
-impl super::r#trait::Position<Base> for Position {}
-
-impl std::str::FromStr for Position {
-    type Err = Error;
-
-    fn from_str(s: &str) -> Result<Self> {
-        Self::try_new(s.parse::<Number>().map_err(|error| ParseError::Int {
-            system: Base::NAME,
-            inner: error,
-            value: s.to_string(),
-        })?)
-    }
-}
-
 impl TryFrom<Number> for Position {
     type Error = Error;
 
     fn try_from(value: Number) -> Result<Self> {
         Self::try_new(value)
-    }
-}
-
-impl From<NonZero<Number>> for Position {
-    fn from(value: NonZero<Number>) -> Self {
-        // SAFETY: because [`try_new()`] will only throw an error when zero
-        // (`0`) is passed in and `value` here is a non-zero number, this will
-        // always [`unwrap()`].
-        Self::try_new(value.get()).unwrap()
     }
 }
 
@@ -213,5 +183,31 @@ mod tests {
         assert_eq!(position.get(), 1);
 
         Ok(())
+    }
+
+    #[test]
+    fn checked_add() {
+        let one = Position::<Base>::try_new(1).unwrap();
+
+        let two = one.checked_add(1).unwrap();
+        assert_eq!(two.get(), 2);
+
+        let max = Position::<Base>::try_new(Number::MAX).unwrap();
+        assert_eq!(max.checked_add(0).unwrap().get(), Number::MAX);
+        assert!(max.checked_add(1).is_none());
+    }
+
+    #[test]
+    fn checked_sub() {
+        let ten = Position::<Base>::try_new(10).unwrap();
+
+        let one = ten.checked_sub(9).unwrap();
+        assert_eq!(one.get(), 1);
+
+        // In-base positions cannot move below one.
+        assert!(one.checked_sub(1).is_none());
+
+        let max = Position::<Base>::try_new(Number::MAX).unwrap();
+        assert_eq!(max.checked_sub(Number::MAX - 1).unwrap().get(), 1);
     }
 }

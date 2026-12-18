@@ -13,6 +13,7 @@ use crate::contig;
 use crate::position;
 use crate::position::Number;
 use crate::strand;
+use crate::system::Token;
 
 pub mod base;
 pub mod interbase;
@@ -67,43 +68,11 @@ impl From<Infallible> for Error {
 pub type Result<T> = std::result::Result<T, Error>;
 
 ////////////////////////////////////////////////////////////////////////////////////////
-// The `Coordinate` trait
-////////////////////////////////////////////////////////////////////////////////////////
-
-/// Traits related to a coordinate.
-pub mod r#trait {
-    use super::*;
-
-    /// Requirements to be a coordinate.
-    pub trait Coordinate<S: System>:
-        std::fmt::Display
-        + std::fmt::Debug
-        + PartialEq
-        + Eq
-        + PartialOrd
-        + Ord
-        + std::str::FromStr<Err = Error>
-    where
-        Self: Sized,
-    {
-        /// Attempts to create a new coordinate.
-        ///
-        /// The `contig` and `strand` are existing values or values that
-        /// convert into them.
-        fn try_new<C, T>(contig: C, strand: T, position: Number) -> Result<Self>
-        where
-            C: TryInto<Contig>,
-            T: TryInto<Strand>,
-            Error: From<C::Error> + From<T::Error>;
-    }
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
 // Coordinate
 ////////////////////////////////////////////////////////////////////////////////////////
 
 /// A borrowed coordinate.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CoordinateRef<'a, S: System> {
     /// The contig.
     contig: &'a Contig,
@@ -143,10 +112,9 @@ impl<'a, S: System> CoordinateRef<'a, S> {
     /// Returns an owned coordinate.
     pub fn into_owned(self) -> Coordinate<S> {
         Coordinate {
-            system: Default::default(),
             contig: self.contig.clone(),
             strand: self.strand,
-            position: self.position.clone(),
+            position: *self.position,
         }
     }
 }
@@ -165,11 +133,8 @@ impl<S: System> std::fmt::Display for CoordinateRef<'_, S> {
 }
 
 /// A coordinate.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Coordinate<S: System> {
-    /// The coordinate system.
-    system: S,
-
     /// The contig.
     contig: Contig,
 
@@ -180,10 +145,7 @@ pub struct Coordinate<S: System> {
     position: Position<S>,
 }
 
-impl<S: System> Coordinate<S>
-where
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> Coordinate<S> {
     /// Creates a new coordinate;
     ///
     /// # Examples
@@ -211,7 +173,6 @@ where
         let position = position.into();
 
         Self {
-            system: Default::default(),
             contig,
             strand,
             position,
@@ -253,12 +214,19 @@ where
     /// ```
     pub fn try_new<C, T>(contig: C, strand: T, position: Number) -> Result<Self>
     where
-        Self: r#trait::Coordinate<S>,
         C: TryInto<Contig>,
         T: TryInto<Strand>,
         Error: From<C::Error> + From<T::Error>,
     {
-        <Self as r#trait::Coordinate<S>>::try_new(contig, strand, position)
+        let contig = contig.try_into()?;
+        let strand = strand.try_into()?;
+        let position = S::try_new_position(Token, position)?;
+
+        Ok(Self {
+            contig,
+            strand,
+            position,
+        })
     }
 
     /// Gets the contig for this coordinate by reference.
@@ -663,17 +631,14 @@ impl<S: System> std::fmt::Display for Coordinate<S> {
                 self.contig,
                 self.strand,
                 self.position,
-                self.system,
+                S::default(),
                 sep = FIELD_SEPARATOR,
             )
         }
     }
 }
 
-impl<S: System> TryFrom<&str> for Coordinate<S>
-where
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> TryFrom<&str> for Coordinate<S> {
     type Error = Error;
 
     /// Parses a coordinate from its `contig:strand:position` string form.
@@ -694,10 +659,7 @@ where
     }
 }
 
-impl<S: System> std::str::FromStr for Coordinate<S>
-where
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> std::str::FromStr for Coordinate<S> {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self> {

@@ -1,8 +1,5 @@
 //! Base intervals.
 
-use crate::base::Coordinate;
-use crate::interval::r#trait;
-use crate::position::Number;
 use crate::span::Span;
 use crate::system::Base;
 use crate::system::Interbase;
@@ -53,27 +50,11 @@ impl Interval {
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////////////
-// Trait implementations
-////////////////////////////////////////////////////////////////////////////////////////
-
-impl r#trait::Interval<Base> for Interval {
-    fn contains_entity(&self, coordinate: &Coordinate) -> bool {
-        self.contig() == coordinate.contig()
-            && self.strand() == coordinate.strand()
-            && self.span().contains_entity(coordinate.position())
-    }
-
-    /// Gets the number of entities within the interval.
-    fn count_entities(&self) -> Number {
-        self.span().count_entities()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::Coordinate;
+    use crate::position::Number;
     use crate::system::Base;
 
     fn create_coordinate(contig: &str, strand: &str, position: Number) -> crate::Coordinate<Base> {

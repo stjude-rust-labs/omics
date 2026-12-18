@@ -2,14 +2,8 @@
 
 use std::num::NonZero;
 
-use crate::position::Error;
 use crate::position::Number;
-use crate::position::ParseError;
-use crate::position::Result;
 use crate::system::Interbase;
-
-mod addition;
-mod subtraction;
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Assertions
@@ -46,29 +40,16 @@ impl Position {
     /// assert_eq!(position.get(), 0);
     /// ```
     pub const fn new(value: Number) -> Self {
-        Self {
-            system: Interbase,
-            value,
-        }
+        Self::new_unchecked(value)
     }
 }
 ////////////////////////////////////////////////////////////////////////////////////////
 // Trait implementations
 ////////////////////////////////////////////////////////////////////////////////////////
 
-impl super::r#trait::Position<Interbase> for Position {}
-
-impl std::str::FromStr for Position {
-    type Err = Error;
-
-    fn from_str(s: &str) -> Result<Self> {
-        Ok(Self::new(s.parse::<Number>().map_err(|error| {
-            Error::Parse(ParseError::Int {
-                system: Interbase::NAME,
-                inner: error,
-                value: s.to_string(),
-            })
-        })?))
+impl From<Number> for Position {
+    fn from(value: Number) -> Self {
+        Self::new(value)
     }
 }
 
@@ -90,7 +71,6 @@ macro_rules! position_from_smaller_number {
 }
 
 #[cfg(feature = "position-u64")]
-position_from_smaller_number!(u64);
 position_from_smaller_number!(u32);
 position_from_smaller_number!(u16);
 position_from_smaller_number!(u8);
@@ -171,5 +151,26 @@ mod tests {
         assert_eq!(position.get(), 1);
 
         Ok(())
+    }
+
+    #[test]
+    fn checked_add() {
+        let zero = Position::<Interbase>::new(0);
+
+        let one = zero.checked_add(1).unwrap();
+        assert_eq!(one.get(), 1);
+
+        let max = Position::<Interbase>::new(Number::MAX);
+        assert_eq!(max.checked_add(0).unwrap().get(), Number::MAX);
+        assert!(max.checked_add(1).is_none());
+    }
+
+    #[test]
+    fn checked_sub() {
+        let max = Position::<Interbase>::new(Number::MAX);
+
+        let zero = max.checked_sub(Number::MAX).unwrap();
+        assert_eq!(zero.get(), 0);
+        assert!(zero.checked_sub(1).is_none());
     }
 }

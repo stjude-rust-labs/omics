@@ -14,6 +14,7 @@ use crate::position;
 use crate::position::Number;
 use crate::system::Base;
 use crate::system::Interbase;
+use crate::system::Token;
 
 pub mod base;
 pub mod interbase;
@@ -144,48 +145,6 @@ pub enum Error {
 /// A [`Result`](std::result::Result) with an [`Error`](enum@Error).
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// Traits related to a span.
-///
-/// These traits carry the behavior that differs between coordinate systems.
-/// They are public so that generic code over `S: System` can name them in
-/// bounds.
-pub mod r#trait {
-    use super::*;
-
-    /// Trait for creating positions from numeric values within coordinate
-    /// systems.
-    pub trait PositionForSpan<S: System> {
-        /// Creates a new position from a numeric value.
-        fn try_new_position(value: Number) -> std::result::Result<Position<S>, position::Error>;
-    }
-
-    /// Trait for coordinate span operations.
-    pub trait Span<S: System> {
-        /// Tests whether this span contains an entity at the given position.
-        fn contains_entity(&self, position: &Position<Base>) -> bool;
-
-        /// Returns the count of entities in this span.
-        fn count_entities(&self) -> Number;
-
-        /// Tests whether this span contains no entities.
-        fn is_empty(&self) -> bool;
-    }
-}
-
-impl r#trait::PositionForSpan<Base> for Position<Base> {
-    fn try_new_position(value: Number) -> std::result::Result<Position<Base>, position::Error> {
-        Position::<Base>::try_new(value)
-    }
-}
-
-impl r#trait::PositionForSpan<Interbase> for Position<Interbase> {
-    fn try_new_position(
-        value: Number,
-    ) -> std::result::Result<Position<Interbase>, position::Error> {
-        Ok(Position::<Interbase>::new(value))
-    }
-}
-
 /// Directed geometry between two positions in one coordinate system.
 ///
 /// A span keeps its endpoints in the order they were given and derives its
@@ -199,10 +158,7 @@ pub struct Span<S: System> {
     end: Position<S>,
 }
 
-impl<S: System> Span<S>
-where
-    Position<S>: r#trait::PositionForSpan<S>,
-{
+impl<S: System> Span<S> {
     /// Creates a span from start and end numbers.
     ///
     /// The endpoints may be in any order. Equal endpoints form a stationary
@@ -231,19 +187,12 @@ where
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn try_new(start: Number, end: Number) -> Result<Self> {
-        let start = <Position<S> as r#trait::PositionForSpan<S>>::try_new_position(start)
-            .map_err(Error::Start)?;
-        let end = <Position<S> as r#trait::PositionForSpan<S>>::try_new_position(end)
-            .map_err(Error::End)?;
+        let start = S::try_new_position(Token, start).map_err(Error::Start)?;
+        let end = S::try_new_position(Token, end).map_err(Error::End)?;
 
         Ok(Self { start, end })
     }
-}
 
-impl<S: System> Span<S>
-where
-    Position<S>: position::r#trait::Position<S>,
-{
     /// Returns the start position.
     ///
     /// # Examples
@@ -423,7 +372,7 @@ where
     pub fn position_at_offset(&self, offset: Number) -> Option<Position<S>> {
         let position = match self.direction() {
             Direction::Ascending => self.start.checked_add(offset)?,
-            Direction::Stationary if offset == 0 => self.start.clone(),
+            Direction::Stationary if offset == 0 => self.start,
             Direction::Stationary => return None,
             Direction::Descending => self.start.checked_sub(offset)?,
         };
@@ -479,10 +428,7 @@ where
             });
         }
 
-        let lower = max(
-            min(self.start.clone(), self.end.clone()),
-            min(operand.start.clone(), operand.end.clone()),
-        );
+        let lower = max(min(self.start, self.end), min(operand.start, operand.end));
         let upper = min(max(self.start, self.end), max(operand.start, operand.end));
 
         if lower > upper {
@@ -500,13 +446,7 @@ where
             Direction::Descending => Self::from((upper, lower)),
         })
     }
-}
 
-impl<S: System> Span<S>
-where
-    Span<S>: r#trait::Span<S>,
-    Position<S>: position::r#trait::Position<S>,
-{
     /// Returns whether the span contains the in-base entity at the given
     /// position.
     ///
@@ -534,7 +474,7 @@ where
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn contains_entity(&self, position: &Position<Base>) -> bool {
-        <Self as r#trait::Span<S>>::contains_entity(self, position)
+        S::span_contains_entity(Token, self, position)
     }
 
     /// Counts the entities contained in the span.
@@ -552,7 +492,7 @@ where
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn count_entities(&self) -> Number {
-        <Self as r#trait::Span<S>>::count_entities(self)
+        S::span_count_entities(Token, self)
     }
 
     /// Returns whether the span contains no entities.
@@ -574,14 +514,11 @@ where
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn is_empty(&self) -> bool {
-        <Self as r#trait::Span<S>>::is_empty(self)
+        S::span_is_empty(Token, self)
     }
 }
 
-impl<S: System> TryFrom<(Number, Number)> for Span<S>
-where
-    Position<S>: r#trait::PositionForSpan<S>,
-{
+impl<S: System> TryFrom<(Number, Number)> for Span<S> {
     type Error = Error;
 
     /// Creates a span from a `(start, end)` pair of numbers.
@@ -613,19 +550,13 @@ impl<S: System> From<(Position<S>, Position<S>)> for Span<S> {
     }
 }
 
-impl<S: System> fmt::Display for Span<S>
-where
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> fmt::Display for Span<S> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}-{}", self.start, self.end)
     }
 }
 
-impl<S: System> FromStr for Span<S>
-where
-    Position<S>: position::r#trait::Position<S>,
-{
+impl<S: System> FromStr for Span<S> {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self> {

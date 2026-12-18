@@ -1,9 +1,6 @@
 //! Convenient access to a base [`Coordinate`](crate::Coordinate).
 
 use crate::Strand;
-use crate::coordinate::Error;
-use crate::position;
-use crate::position::base::Position;
 use crate::system::Base;
 use crate::system::Interbase;
 
@@ -57,26 +54,6 @@ impl Coordinate {
         Some(crate::Coordinate::<Interbase>::new(
             contig, strand, position,
         ))
-    }
-}
-
-impl crate::coordinate::r#trait::Coordinate<Base> for Coordinate {
-    fn try_new<C, T>(contig: C, strand: T, position: position::Number) -> super::Result<Self>
-    where
-        C: TryInto<crate::Contig>,
-        T: TryInto<crate::Strand>,
-        Error: From<C::Error> + From<T::Error>,
-    {
-        let contig = contig.try_into()?;
-        let strand = strand.try_into()?;
-        let position = Position::try_new(position).map_err(Error::Position)?;
-
-        Ok(Self {
-            system: Base,
-            contig,
-            strand,
-            position,
-        })
     }
 }
 
