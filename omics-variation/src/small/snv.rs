@@ -259,8 +259,8 @@ impl<N: Nucleotide> Variant<N> {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn interval(&self) -> Interval<Base> {
-        // SAFETY: an SNV reference allele always has exactly one base.
-        base_interval(&self.coordinate, self.alteration.reference().len()).unwrap()
+        base_interval(&self.coordinate, self.alteration.reference().len())
+            .expect("invariant: SNV reference allele has length 1 and forms a stationary span")
     }
 
     /// Gets the underlying [`Alteration`] carrying both alleles.
@@ -340,20 +340,14 @@ where
 
         let (contig, strand, position) = match num_parts {
             4 => {
-                // SAFETY: we just ensured that the number of parts is four.
-                // Since we have not taken any items from the iterator, these
-                // two items will always unwrap.
-                let contig = parts.next().unwrap();
-                let position = parts.next().unwrap();
+                let contig = parts.next().expect("invariant: num_parts is 4");
+                let position = parts.next().expect("invariant: num_parts is 4");
                 (contig, Strand::Positive.to_string(), position)
             }
             5 => {
-                // SAFETY: we just ensured that the number of parts is five.
-                // Since we have not taken any items from the iterator, these
-                // three items will always unwrap.
-                let contig = parts.next().unwrap();
-                let strand = parts.next().unwrap();
-                let position = parts.next().unwrap();
+                let contig = parts.next().expect("invariant: num_parts is 5");
+                let strand = parts.next().expect("invariant: num_parts is 5");
+                let position = parts.next().expect("invariant: num_parts is 5");
                 (contig, strand.to_string(), position)
             }
             // SAFETY: we ensured above that the number of parts must be either
@@ -378,19 +372,15 @@ where
             Err(err) => return Err(Error::Parse(ParseError::CoordinateError(err))),
         };
 
-        // SAFETY: in all cases above, we leave two items in the iterator. Since
-        // we have not taken any items yet, this will always unwrap.
         let reference_nucleotide = parts
             .next()
-            .unwrap()
+            .expect("invariant: two allele tokens remain after coordinate fields")
             .parse::<N>()
             .map_err(|err| Error::Parse(ParseError::ReferenceNucleotide(err)))?;
 
-        // SAFETY: in all cases above, we leave two items in the iterator. Since
-        // we have only taken one item so far, this will always unwrap.
         let alternate_nucleotide = parts
             .next()
-            .unwrap()
+            .expect("invariant: one alternate allele token remains after reference allele")
             .parse::<N>()
             .map_err(|err| Error::Parse(ParseError::AlternateNucleotide(err)))?;
 
