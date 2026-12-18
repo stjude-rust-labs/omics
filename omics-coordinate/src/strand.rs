@@ -55,7 +55,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// For a more in-depth discussion on this, please see [this section of the
 /// docs](crate#strand).
 #[repr(u8)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Strand {
     /// The positive strand (`+`).
     ///

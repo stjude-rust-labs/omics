@@ -1,5 +1,7 @@
 //! Positions.
 
+use std::marker::PhantomData;
+use std::num::NonZero;
 use std::num::ParseIntError;
 
 use thiserror::Error;
@@ -9,6 +11,7 @@ use crate::math::CheckedAdd;
 use crate::math::CheckedSub;
 use crate::system::Base;
 use crate::system::Interbase;
+use crate::system::Token;
 
 pub mod base;
 pub mod interbase;
@@ -97,35 +100,6 @@ pub enum Error {
 /// A [`Result`](std::result::Result) with an [`Error`](enum@Error).
 pub type Result<T> = std::result::Result<T, Error>;
 
-///////////////////////////////////////////////////////////////////////////////////////
-// The `Position` trait
-///////////////////////////////////////////////////////////////////////////////////////
-
-/// Traits related to a position.
-pub mod r#trait {
-    use std::num::NonZero;
-
-    use super::*;
-
-    /// Requirements to be a position.
-    pub trait Position<S: System>:
-        std::fmt::Display
-        + std::fmt::Debug
-        + PartialEq
-        + Eq
-        + PartialOrd
-        + Ord
-        + std::str::FromStr<Err = Error>
-        + CheckedAdd<Number, Output = Self>
-        + CheckedSub<Number, Output = Self>
-        + TryFrom<Number>
-        + From<NonZero<Number>>
-    where
-        Self: Sized,
-    {
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////
 // Positions
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -134,16 +108,28 @@ pub mod r#trait {
 ///
 /// For a more in-depth discussion on what positions are and the notations used
 /// within this crate, please see [this section of the docs](crate#positions).
-#[derive(Copy, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[derive(Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct Position<S: System> {
-    /// The coordinate system.
-    system: S,
+    /// The coordinate system marker.
+    marker: PhantomData<S>,
 
     /// The inner value.
     value: Number,
 }
 
 impl<S: System> Position<S> {
+    /// Creates a position without checking that the value is valid in the
+    /// coordinate system.
+    ///
+    /// Callers must ensure the value is valid, such as nonzero for in-base
+    /// positions.
+    pub(crate) const fn new_unchecked(value: Number) -> Self {
+        Self {
+            marker: PhantomData,
+            value,
+        }
+    }
+
     /// Gets the numerical position.
     ///
     /// # Examples
@@ -172,10 +158,7 @@ impl<S: System> Position<S> {
     ///     .expect("addition to succeed");
     /// assert_eq!(position.get(), 50);
     /// ```
-    pub fn checked_add(&self, rhs: Number) -> Option<Self>
-    where
-        Self: r#trait::Position<S>,
-    {
+    pub fn checked_add(&self, rhs: Number) -> Option<Self> {
         <Self as CheckedAdd<Number>>::checked_add(self, rhs)
     }
 
@@ -192,10 +175,7 @@ impl<S: System> Position<S> {
     ///     .expect("subtraction to succeed");
     /// assert_eq!(position.get(), 40);
     /// ```
-    pub fn checked_sub(&self, rhs: Number) -> Option<Self>
-    where
-        Self: r#trait::Position<S>,
-    {
+    pub fn checked_sub(&self, rhs: Number) -> Option<Self> {
         <Self as CheckedSub<Number>>::checked_sub(self, rhs)
     }
 
@@ -229,13 +209,65 @@ impl<S: System> Position<S> {
     }
 }
 
+////////////////////////////////////////////////////////////////////////////////////////
+// Trait implementations
+////////////////////////////////////////////////////////////////////////////////////////
+
+impl<S: System> std::fmt::Debug for Position<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Position")
+            .field("system", &S::default())
+            .field("value", &self.value)
+            .finish()
+    }
+}
+
 impl<S: System> std::fmt::Display for Position<S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if !f.alternate() {
             write!(f, "{}", self.value)
         } else {
-            write!(f, "{} ({})", self.value, self.system)
+            write!(f, "{} ({})", self.value, S::default())
         }
+    }
+}
+
+impl<S: System> std::str::FromStr for Position<S> {
+    type Err = Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        let value = s.parse::<Number>().map_err(|inner| ParseError::Int {
+            system: S::name(Token),
+            inner,
+            value: s.to_string(),
+        })?;
+
+        S::try_new_position(Token, value)
+    }
+}
+
+impl<S: System> CheckedAdd<Number> for Position<S> {
+    type Output = Self;
+
+    fn checked_add(&self, rhs: Number) -> Option<Self> {
+        let value = self.value.checked_add(rhs)?;
+        S::try_new_position(Token, value).ok()
+    }
+}
+
+impl<S: System> CheckedSub<Number> for Position<S> {
+    type Output = Self;
+
+    fn checked_sub(&self, rhs: Number) -> Option<Self> {
+        let value = self.value.checked_sub(rhs)?;
+        S::try_new_position(Token, value).ok()
+    }
+}
+
+impl<S: System> From<NonZero<Number>> for Position<S> {
+    fn from(value: NonZero<Number>) -> Self {
+        // A nonzero value is valid in every coordinate system.
+        Self::new_unchecked(value.get())
     }
 }
 

@@ -9,9 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* Added `Span<S>` and `span::Direction` for context-free directed geometry,
-  with public `span::r#trait` traits so generic code can name the bounds on
-  `Span` methods
+* Added `Span<S>` and `span::Direction` for context-free directed geometry
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
 * Added system-specific span emptiness and entity-count semantics, including
   empty interbase spans for boundary events
@@ -40,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `coordinate::Error` and `contig::Error` gain `From<Infallible>`
   implementations to support this
   ([#26](https://github.com/stjude-rust-labs/omics/pull/26)).
+* Derived `Hash` for `Strand`, `Coordinate`, `CoordinateRef`, and `Interval`.
 
 ### Changed
 
@@ -56,11 +55,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   endpoints. Code that matched `Error::Nonsensical(_)` to catch reversed
   endpoints must now match `Error::DirectionMismatch` instead
   ([#21](https://github.com/stjude-rust-labs/omics/pull/21)).
-* `coordinate::r#trait::Coordinate::try_new` now takes generic `contig` and
-  `strand` parameters whose conversion errors convert into
-  `coordinate::Error`. Implementors of the trait must update the method
-  signature
-  ([#26](https://github.com/stjude-rust-labs/omics/pull/26)).
+* Sealed the `System` trait and removed the `position::r#trait`,
+  `coordinate::r#trait`, `span::r#trait`, and `interval::r#trait` modules.
+  Generic code over `Position<S>`, `Coordinate<S>`, `Span<S>`, and
+  `Interval<S>` now needs only an `S: System` bound. Remove any bounds that
+  named the deleted traits. `System` now also requires `Copy`, `Eq`, `Ord`,
+  and `Hash`, and other crates can no longer implement it.
+* `Position<S>` now stores its coordinate system as a `PhantomData<S>`
+  marker, and `Coordinate<S>` no longer stores a separate system field. The
+  `Debug` output of `Coordinate` no longer includes a `system` field.
 
 ## 0.5.0 - 11-15-2026
 

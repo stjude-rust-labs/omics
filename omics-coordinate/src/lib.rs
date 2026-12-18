@@ -12,18 +12,22 @@
 //! * Each molecule is made of a contiguous series of elements. The offset of
 //!   the selected element with respect to the starting element of the molecule
 //!   is known as the [**position**](crate::Position).
-//! * Optionally, if the molecule is stranded, the strand upon which the
-//!   coordinate sits is known as the [**strand**](crate::Strand).
+//! * The strand of the molecule upon which the coordinate sits is known as the
+//!   [**strand**](crate::Strand).
 //!
 //! The crate layers these ideas into four related types.
 //!
 //! * A [`Position`] is a typed offset within one coordinate system.
-//! * A [`Coordinate`] localizes a position to a contig and, when present, a
-//!   strand.
+//! * A [`Coordinate`] localizes a position to a contig and a strand. Every
+//!   coordinate is stranded.
 //! * A [`Span`] stores directed geometry between two positions without contig
 //!   or strand context. `Span<S>` preserves the supplied endpoint order and
 //!   derives [`Direction`](crate::span::Direction) by comparing start and end.
 //! * An [`Interval`] localizes a span by adding contig and strand metadata.
+//!   Like coordinates, every interval is stranded.
+//!
+//! [`Span`] is the only unstranded type. Use it when you need geometry that
+//! does not depend on a strand.
 //!
 //! Coordinates, via their positions, can fall within the _interbase_ coordinate
 //! system (which is closely related to the 0-based, half-open coordinate
@@ -417,21 +421,19 @@
 //! as RNA are single-stranded molecules—RNA is _derived_ from a particular
 //! strand of DNA, but the RNA molecule itself is not considered to be stranded.
 //!
-//! Within this crate, a [`Strand`] always refers to the strand of the
-//! coordinate upon a molecule (if the molecule is stranded). If the molecule
-//! upon which the nucleotide(s) sit is _not_ stranded, then no strand should be
-//! specified.
+//! Within this crate, a [`Strand`] refers to the strand of the molecule upon
+//! which a coordinate sits. Every [`Coordinate`] and [`Interval`] has a
+//! strand. The [`Strand::Positive`] and [`Strand::Negative`] variants
+//! distinguish which strand a coordinate sits upon relative to the strand
+//! specified in the reference genome.
 //!
-//! This means that,
+//! A [`Span`] has no strand. Use a span when the geometry between two
+//! positions matters but the strand does not, and attach a contig and strand
+//! with an [`Interval`] once they are known.
 //!
-//! * Coordinates that lie upon a DNA molecule must always have a strand. The
-//!   [`Strand::Positive`] and [`Strand::Negative`] variants are used to
-//!   distinguish which strand a coordinate sits upon relative to the strand
-//!   specified in the reference genome.
-//! * Coordinates that lie upon an RNA molecule have no strand. In particular,
-//!   the the original strand of DNA from which a position on RNA is derived is
-//!   lost during any conversion from one to the other. If it is of interest,
-//!   you may keep track of this kind of thing on your own at conversion time.
+//! The original strand of DNA from which a position on RNA is derived is lost
+//! during any conversion from one to the other. If it is of interest, you may
+//! keep track of this kind of thing on your own at conversion time.
 //!
 //! ## Spans and Intervals
 //!
@@ -479,11 +481,29 @@
 //! The struct takes a single, generic parameter that is a [`System`]. In this
 //! design, functionality that is fundamental to both interbase and in-base
 //! position types are implemented in the core [`Position`] struct.
-//! Functionality that is different between the two coordinate systems is
-//! implemented through traits (in the case of positions, the [`Position`
-//! trait](crate::position::trait::Position)) and exposed through
-//! trait-constrained methods (e.g., [`Position::checked_add`]).
-
+//!
+//! [`System`] is sealed, so [`Base`](system::Base) and
+//! [`Interbase`](system::Interbase) are the only coordinate systems. Behavior
+//! that differs between them, such as whether zero is a valid position, lives
+//! behind the sealed trait. Generic code needs only an `S: System` bound to
+//! construct, parse, and operate on [`Position<S>`], [`Coordinate<S>`],
+//! [`Span<S>`], and [`Interval<S>`].
+//!
+//! ```
+//! use omics_coordinate::Interval;
+//! use omics_coordinate::Position;
+//! use omics_coordinate::System;
+//! use omics_coordinate::position::Number;
+//!
+//! fn entities<S: System>(s: &str) -> Option<Number> {
+//!     s.parse::<Interval<S>>().ok().map(|i| i.count_entities())
+//! }
+//!
+//! fn step<S: System>(position: Position<S>) -> Option<Position<S>> {
+//!     position.checked_add(1)
+//! }
+//! ```
+//!
 //! Note that some concepts, such as [`Contig`] and [`Strand`] are coordinate
 //! system invariant. As such, they don't take a [`System`] generic type
 //! parameter.

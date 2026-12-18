@@ -73,11 +73,10 @@ impl Contig {
 
     /// Creates a new contig without validating that the name is non-empty.
     ///
-    /// # Safety
-    ///
-    /// This function does not validate that the contig name is non-empty.
-    /// Creating a contig with an empty name may lead to invalid serialization
-    /// and parsing errors.
+    /// This function is safe to call, but the caller is responsible for the
+    /// non-empty invariant that [`Contig::try_new`] enforces. An empty name
+    /// serializes coordinates and intervals to strings such as `:+:1` that
+    /// cannot be parsed back. Use [`Contig::try_new`] for untrusted input.
     ///
     /// # Examples
     ///
