@@ -17,8 +17,8 @@ jobs:
       checks: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: bencherdev/bencher@main
+      - uses: actions/checkout@v7
+      - uses: bencherdev/bencher@v0.6.21
       - run: |
           bencher run --github-actions "${{ secrets.GITHUB_TOKEN }}" \
             --testbed "github-actions" \
