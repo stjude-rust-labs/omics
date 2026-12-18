@@ -12,7 +12,7 @@ use omics_coordinate::contig;
 use omics_coordinate::span;
 use omics_coordinate::span::Direction;
 use omics_coordinate::system::Interbase;
-use omics_core::VARIANT_SEPARATOR;
+use omics_core::FIELD_SEPARATOR;
 use thiserror::Error;
 
 /// The copy-number change relative to the reference ploidy.
@@ -761,11 +761,10 @@ impl FromStr for Variant {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        let Some((contig_and_range, copies_and_ploidy)) = value.rsplit_once(VARIANT_SEPARATOR)
-        else {
+        let Some((contig_and_range, copies_and_ploidy)) = value.rsplit_once(FIELD_SEPARATOR) else {
             return Err(ParseError::Format(value.to_string()));
         };
-        let Some((contig, range)) = contig_and_range.rsplit_once(VARIANT_SEPARATOR) else {
+        let Some((contig, range)) = contig_and_range.rsplit_once(FIELD_SEPARATOR) else {
             return Err(ParseError::Format(value.to_string()));
         };
         let Some((copies, ploidy)) = copies_and_ploidy.split_once('/') else {
@@ -832,7 +831,7 @@ impl fmt::Display for Variant {
             span = self.span,
             copies = self.count.get(),
             ploidy = self.ploidy.get(),
-            sep = VARIANT_SEPARATOR,
+            sep = FIELD_SEPARATOR,
         )
     }
 }

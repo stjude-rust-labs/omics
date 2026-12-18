@@ -8,7 +8,7 @@ use omics_coordinate::contig;
 use omics_coordinate::position::Number;
 use omics_coordinate::position::interbase::Position as InterbasePosition;
 use omics_coordinate::system::Interbase;
-use omics_core::VARIANT_SEPARATOR;
+use omics_core::FIELD_SEPARATOR;
 use thiserror::Error;
 
 use crate::structural::orientation;
@@ -175,7 +175,7 @@ impl FromStr for Breakend {
     type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let parts = s.split(VARIANT_SEPARATOR).collect::<Vec<_>>();
+        let parts = s.split(FIELD_SEPARATOR).collect::<Vec<_>>();
         let [contig, orientation, position] = parts.as_slice() else {
             return Err(ParseError::Format(s.to_string()));
         };
@@ -201,7 +201,7 @@ impl std::fmt::Display for Breakend {
             self.contig,
             self.orientation,
             self.position.get(),
-            sep = VARIANT_SEPARATOR,
+            sep = FIELD_SEPARATOR,
         )
     }
 }

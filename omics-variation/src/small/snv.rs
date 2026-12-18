@@ -7,7 +7,7 @@ use omics_coordinate::Interval;
 use omics_coordinate::Strand;
 use omics_coordinate::coordinate;
 use omics_coordinate::system::Base;
-use omics_core::VARIANT_SEPARATOR;
+use omics_core::FIELD_SEPARATOR;
 use omics_molecule::compound::Nucleotide;
 use omics_molecule::sequence::Sequence;
 use thiserror::Error;
@@ -286,7 +286,7 @@ where
     type Err = Error<N>;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let parts = s.split(VARIANT_SEPARATOR).collect::<Vec<_>>();
+        let parts = s.split(FIELD_SEPARATOR).collect::<Vec<_>>();
         let num_parts = parts.len();
 
         if num_parts != 4 && num_parts != 5 {
@@ -328,7 +328,7 @@ where
                 position: format!("{position}{}", qualifier.suffix()),
             }));
         }
-        let coordinate = [contig, strand.as_str(), position].join(VARIANT_SEPARATOR);
+        let coordinate = [contig, strand.as_str(), position].join(FIELD_SEPARATOR);
 
         let coordinate = match coordinate.parse::<Coordinate<Base>>() {
             Ok(coordinate) => coordinate,
@@ -362,7 +362,7 @@ impl<N: Nucleotide> std::fmt::Display for Variant<N> {
             self.coordinate().strand().to_string(),
             qualified_position(self.coordinate().position().get(), PositionQualifier::Base),
         ]
-        .join(VARIANT_SEPARATOR);
+        .join(FIELD_SEPARATOR);
 
         let parts = [
             coordinate.as_str(),
@@ -370,7 +370,7 @@ impl<N: Nucleotide> std::fmt::Display for Variant<N> {
             &self.alternate().to_string(),
         ];
 
-        write!(f, "{}", parts.join(self::VARIANT_SEPARATOR))
+        write!(f, "{}", parts.join(FIELD_SEPARATOR))
     }
 }
 

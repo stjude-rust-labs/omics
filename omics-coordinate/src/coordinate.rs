@@ -2,7 +2,7 @@
 
 use std::convert::Infallible;
 
-use omics_core::VARIANT_SEPARATOR;
+use omics_core::FIELD_SEPARATOR;
 use thiserror::Error;
 
 use crate::Contig;
@@ -153,7 +153,14 @@ impl<'a, S: System> CoordinateRef<'a, S> {
 
 impl<S: System> std::fmt::Display for CoordinateRef<'_, S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}:{}:{}", self.contig, self.strand, self.position)
+        write!(
+            f,
+            "{}{sep}{}{sep}{}",
+            self.contig,
+            self.strand,
+            self.position,
+            sep = FIELD_SEPARATOR,
+        )
     }
 }
 
@@ -641,12 +648,23 @@ where
 impl<S: System> std::fmt::Display for Coordinate<S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if !f.alternate() {
-            write!(f, "{}:{}:{}", self.contig, self.strand, self.position)
+            write!(
+                f,
+                "{}{sep}{}{sep}{}",
+                self.contig,
+                self.strand,
+                self.position,
+                sep = FIELD_SEPARATOR,
+            )
         } else {
             write!(
                 f,
-                "{}:{}:{} ({})",
-                self.contig, self.strand, self.position, self.system
+                "{}{sep}{}{sep}{} ({})",
+                self.contig,
+                self.strand,
+                self.position,
+                self.system,
+                sep = FIELD_SEPARATOR,
             )
         }
     }
@@ -684,13 +702,13 @@ where
 
     fn from_str(s: &str) -> Result<Self> {
         let (prefix, position) =
-            s.rsplit_once(VARIANT_SEPARATOR)
+            s.rsplit_once(FIELD_SEPARATOR)
                 .ok_or_else(|| ParseError::Format {
                     value: s.to_owned(),
                 })?;
         let (contig, strand) =
             prefix
-                .rsplit_once(VARIANT_SEPARATOR)
+                .rsplit_once(FIELD_SEPARATOR)
                 .ok_or_else(|| ParseError::Format {
                     value: s.to_owned(),
                 })?;
