@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.6.0 - 12-18-2026
 
 ### Changed
 
@@ -26,6 +26,19 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `omics::variation::CopyNumberVariant`, and `omics::variation::small::Kind`
   after `omics-variation` reorganized into `small`, `structural`, and
   `copy_number` tiers.
+
+### Crate Updates
+
+- `omics-core`: bumped to v0.2.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-core-v0.2.0))
+- `omics-coordinate`: bumped to v0.6.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-coordinate-v0.6.0))
+- `omics-molecule`: bumped to v0.4.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-molecule-v0.4.0))
+- `omics-variation`: bumped to v0.5.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-variation-v0.5.0))
+- `omics-alignment`: bumped to v0.2.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-alignment-v0.2.0))
 
 ## 0.5.0 - 11-15-2026
 

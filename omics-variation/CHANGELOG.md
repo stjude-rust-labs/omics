@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.5.0 - 12-18-2026
 
 ### Added
 
@@ -52,6 +52,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and insertion parse errors now carry the new `AlleleTokenError` instead of
   `omics_molecule::sequence::ParseError`. Build an empty allele with
   `Sequence::empty()` rather than parsing `"."`.
+
+### Crate Updates
+
+- `omics-core`: bumped to v0.2.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-core-v0.2.0))
+- `omics-coordinate`: bumped to v0.6.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-coordinate-v0.6.0))
+- `omics-molecule`: bumped to v0.4.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-molecule-v0.4.0))
 
 ## 0.4.0 - 11-15-2026
 
