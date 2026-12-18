@@ -33,9 +33,13 @@ nonstandard_style = "warn"
 rust_2018_idioms = "warn"
 rust_2021_compatibility = "warn"
 rust_2024_compatibility = "warn"
+unsafe_op_in_unsafe_fn = "warn"
 
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "warn"
 
 [workspace.lints.clippy]
 missing_docs_in_private_items = "warn"
+undocumented_unsafe_blocks = "warn"
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"

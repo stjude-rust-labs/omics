@@ -288,7 +288,7 @@ fn assert_outcome_consistent<T: Eq + std::fmt::Debug>(
 
     for op in ops {
         let kind = op.kind();
-        let len = op.length() as usize;
+        let len = usize::try_from(op.length()).expect("operation length fits in usize");
 
         match kind {
             OperationKind::SequenceMatch => {
@@ -377,7 +377,9 @@ impl Xorshift64 {
 
     fn next_usize(&mut self, minimum: usize, maximum: usize) -> usize {
         debug_assert!(minimum <= maximum);
-        minimum + (self.next_u64() as usize % (maximum - minimum + 1))
+        let span = u64::try_from(maximum - minimum + 1).expect("span fits in u64");
+        let offset = usize::try_from(self.next_u64() % span).expect("offset fits in usize");
+        minimum + offset
     }
 
     fn next_sequence(&mut self, length: usize) -> Vec<u8> {
