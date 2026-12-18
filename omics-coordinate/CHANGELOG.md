@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `coordinate::Error` and `contig::Error` gain `From<Infallible>`
   implementations to support this
   ([#26](https://github.com/stjude-rust-labs/omics/pull/26)).
+* Added `Position::<S>::try_new` for every coordinate system, so generic
+  code bounded only by `S: System` can build a checked position from a
+  `Number`. It replaces the in-base-only `Position::<Base>::try_new` and
+  remains a `const fn`.
 * Derived `Hash` for `Strand`, `Coordinate`, `CoordinateRef`, and `Interval`.
 
 ### Changed
@@ -60,7 +64,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Generic code over `Position<S>`, `Coordinate<S>`, `Span<S>`, and
   `Interval<S>` now needs only an `S: System` bound. Remove any bounds that
   named the deleted traits. `System` now also requires `Copy`, `Eq`, `Ord`,
-  and `Hash`, and other crates can no longer implement it.
+  and `Hash`, and other crates can no longer implement it. The sealed
+  supertrait's hidden items use `__omics` prefixes, so they do not collide
+  with a downstream trait's items, such as `name()`, under an
+  `S: System + Trait` bound.
 * `Position<S>` now stores its coordinate system as a `PhantomData<S>`
   marker, and `Coordinate<S>` no longer stores a separate system field. The
   `Debug` output of `Coordinate` no longer includes a `system` field.

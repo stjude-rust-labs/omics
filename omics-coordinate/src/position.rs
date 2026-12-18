@@ -11,7 +11,6 @@ use crate::math::CheckedAdd;
 use crate::math::CheckedSub;
 use crate::system::Base;
 use crate::system::Interbase;
-use crate::system::Token;
 
 pub mod base;
 pub mod interbase;
@@ -130,6 +129,35 @@ impl<S: System> Position<S> {
         }
     }
 
+    /// Creates a position if the value is valid in the coordinate system.
+    ///
+    /// In-base positions start at one (`1`), so zero (`0`) is rejected for
+    /// [`Base`]. Every value is valid for [`Interbase`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_coordinate::Position;
+    /// use omics_coordinate::system::Base;
+    /// use omics_coordinate::system::Interbase;
+    ///
+    /// assert!(Position::<Base>::try_new(0).is_err());
+    /// assert_eq!(Position::<Base>::try_new(1)?.get(), 1);
+    /// assert_eq!(Position::<Interbase>::try_new(0)?.get(), 0);
+    ///
+    /// # Ok::<(), omics_coordinate::position::Error>(())
+    /// ```
+    pub const fn try_new(value: Number) -> Result<Self> {
+        if value < S::__OMICS_MIN_POSITION {
+            return Err(Error::IncompatibleValue {
+                system: S::__OMICS_SYSTEM_NAME,
+                value,
+            });
+        }
+
+        Ok(Self::new_unchecked(value))
+    }
+
     /// Gets the numerical position.
     ///
     /// # Examples
@@ -237,12 +265,12 @@ impl<S: System> std::str::FromStr for Position<S> {
 
     fn from_str(s: &str) -> Result<Self> {
         let value = s.parse::<Number>().map_err(|inner| ParseError::Int {
-            system: S::name(Token),
+            system: S::__OMICS_SYSTEM_NAME,
             inner,
             value: s.to_string(),
         })?;
 
-        S::try_new_position(Token, value)
+        Self::try_new(value)
     }
 }
 
@@ -251,7 +279,7 @@ impl<S: System> CheckedAdd<Number> for Position<S> {
 
     fn checked_add(&self, rhs: Number) -> Option<Self> {
         let value = self.value.checked_add(rhs)?;
-        S::try_new_position(Token, value).ok()
+        Self::try_new(value).ok()
     }
 }
 
@@ -260,7 +288,7 @@ impl<S: System> CheckedSub<Number> for Position<S> {
 
     fn checked_sub(&self, rhs: Number) -> Option<Self> {
         let value = self.value.checked_sub(rhs)?;
-        S::try_new_position(Token, value).ok()
+        Self::try_new(value).ok()
     }
 }
 

@@ -30,31 +30,6 @@ const _: () = {
 /// Base positions start at one (`1`).
 pub type Position = crate::Position<Base>;
 
-impl Position {
-    /// Create a new base position if the value is not zero.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use omics_coordinate::position::base::Position;
-    ///
-    /// let position = Position::try_new(1)?;
-    /// assert_eq!(position.get(), 1);
-    ///
-    /// # Ok::<(), omics_coordinate::position::Error>(())
-    /// ```
-    pub const fn try_new(value: Number) -> Result<Self> {
-        if value == 0 {
-            return Err(Error::IncompatibleValue {
-                system: Base::NAME,
-                value,
-            });
-        }
-
-        Ok(Self::new_unchecked(value))
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////////////
 // Trait implementations
 ////////////////////////////////////////////////////////////////////////////////////////
