@@ -21,9 +21,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   serialization, reference-relative `Change` classification, and strict
   base-2 and base-10 logarithmic conversions
   ([#20](https://github.com/stjude-rust-labs/omics/pull/20)).
+* `small::Variant`, `small::Alteration`, `small::Kind`, `small::VariantInterval`,
+  the five typed small variants (`snv`, `mnv`, `insertion`, `deletion`, and
+  `delins`), `structural::Kind`, `structural::Locality`, and `structural::Join`
+  now derive `Hash`.
+* `small::Error`, `small::AlterationError`, `small::KindError`,
+  `structural::ParseError`, `structural::adjacency::ParseError`, and
+  `structural::breakend::ParseError` now implement `PartialEq` and `Eq`. `small::snv::Error<N>` and
+  `small::snv::ParseError<N>` implement them when `<N as FromStr>::Err` does,
+  so `Nucleotide` gains no new bounds.
 
 ### Changed
 
+* **Breaking:** the crate is now organized into three symmetrical tiers:
+  `small`, `structural`, and `copy_number`. Each tier exposes its own
+  `Variant` and `Error`.
+  * The small-variant `Variant`, `VariantInterval`, and `Error` moved from the
+    crate root into `small`. The alteration-specific error formerly named
+    `small::Error` is now `small::AlterationError`.
+  * `structural::StructuralVariant` is now `structural::Variant`.
+  * The crate root re-exports only `SmallVariant`, `StructuralVariant`,
+    `CopyNumberVariant`, and `AlleleTokenError`. The `variant` alias for
+    `small` and the root re-exports of `Variant`, `VariantInterval`, `Error`,
+    `snv`, `mnv`, `insertion`, `deletion`, `delins`, `StructuralKind`, `Join`,
+    and `Locality` were removed. Use the paths under `small` and `structural`
+    instead.
 * **Breaking:** small-variant alleles and adjacency insertions now go through
   one shared allele token codec. `.` still denotes an empty allele or
   insertion and blank fields are still rejected, but the reference, alternate,

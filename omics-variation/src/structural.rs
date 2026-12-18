@@ -5,7 +5,7 @@
 //! GA4GH VRS. A [`Breakend`] is one endpoint of a junction,
 //! an [`Adjacency`] is a single junction joining two
 //! breakends with an optional non-templated insertion, and a
-//! [`StructuralVariant`] is an event built from one or more adjacencies. The
+//! [`Variant`] is an event built from one or more adjacencies. The
 //! event [`Kind`] is derived from the geometry of those adjacencies rather than
 //! stored.
 //!
@@ -58,7 +58,7 @@
 //! scope. Both strands fusing at one junction is also a separate matter from
 //! whether a whole event is balanced. A reciprocal event that yields more than
 //! one derivative molecule is several adjacencies grouped in a
-//! [`StructuralVariant`].
+//! [`Variant`].
 //!
 //! # Reading the kinds
 //!
@@ -168,11 +168,11 @@ use crate::structural::adjacency::Adjacency;
 use crate::structural::breakend::Breakend;
 use crate::structural::orientation::Orientation;
 
-/// The separator between the adjacency tokens of a [`StructuralVariant`].
+/// The separator between the adjacency tokens of a [`Variant`].
 const EVENT_SEPARATOR: &str = ";";
 
 /// Whether a translocation stays on one contig or crosses contigs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Locality {
     /// The translocation crosses two contigs.
     Interchromosomal,
@@ -182,7 +182,7 @@ pub enum Locality {
 }
 
 /// How the two sides of a translocation join with respect to reading direction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Join {
     /// The two sides read in the same direction, joined without a flip. Its
     /// breakends have opposite orientations.
@@ -194,7 +194,7 @@ pub enum Join {
 }
 
 /// The derived class of a structural variant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Kind {
     /// A large deletion.
     Deletion,
@@ -224,7 +224,7 @@ pub enum Kind {
     Complex,
 }
 
-/// An error related to constructing a [`StructuralVariant`].
+/// An error related to constructing a [`Variant`].
 #[derive(Error, Debug, PartialEq, Eq)]
 pub enum Error {
     /// The event held no adjacencies.
@@ -232,8 +232,8 @@ pub enum Error {
     Empty,
 }
 
-/// A parse error related to a [`StructuralVariant`].
-#[derive(Error, Debug)]
+/// A parse error related to a [`Variant`].
+#[derive(Error, Debug, PartialEq, Eq)]
 pub enum ParseError {
     /// The structural-variant string was empty.
     #[error("a structural variant string must not be empty")]
@@ -260,21 +260,21 @@ pub enum ParseError {
 ///
 /// ```
 /// use omics_molecule::polymer::dna;
-/// use omics_variation::structural::StructuralVariant;
+/// use omics_variation::structural::Variant;
 ///
 /// let rendered = "seq0:>:100(i)::seq0:<:200(i)::.";
-/// let variant = rendered.parse::<StructuralVariant<dna::Nucleotide>>()?;
+/// let variant = rendered.parse::<Variant<dna::Nucleotide>>()?;
 /// assert_eq!(variant.to_string(), rendered);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct StructuralVariant<N: Nucleotide> {
+pub struct Variant<N: Nucleotide> {
     /// The adjacencies making up the event, held in normalized order.
     adjacencies: Vec<Adjacency<N>>,
 }
 
-impl<N: Nucleotide> StructuralVariant<N> {
-    /// Attempts to create a new [`StructuralVariant`].
+impl<N: Nucleotide> Variant<N> {
+    /// Attempts to create a new [`Variant`].
     ///
     /// The supplied adjacencies are normalized, meaning they are sorted by a
     /// deterministic canonical key and deduplicated. As a result, a permuted or
@@ -285,7 +285,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::structural::StructuralVariant;
+    /// use omics_variation::structural::Variant;
     /// use omics_variation::structural::adjacency::Adjacency;
     /// use omics_variation::structural::breakend::Breakend;
     /// use omics_variation::structural::orientation::Orientation;
@@ -293,7 +293,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
     /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
-    /// let variant = StructuralVariant::try_new(vec![adjacency])?;
+    /// let variant = Variant::try_new(vec![adjacency])?;
     /// assert_eq!(variant.adjacencies().len(), 1);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -314,7 +314,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::structural::StructuralVariant;
+    /// use omics_variation::structural::Variant;
     /// use omics_variation::structural::adjacency::Adjacency;
     /// use omics_variation::structural::breakend::Breakend;
     /// use omics_variation::structural::orientation::Orientation;
@@ -322,7 +322,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
     /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
-    /// let variant = StructuralVariant::try_new(vec![adjacency])?;
+    /// let variant = Variant::try_new(vec![adjacency])?;
     /// assert_eq!(variant.adjacencies().len(), 1);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -337,7 +337,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     /// ```
     /// use omics_molecule::polymer::dna;
     /// use omics_variation::structural::Kind;
-    /// use omics_variation::structural::StructuralVariant;
+    /// use omics_variation::structural::Variant;
     /// use omics_variation::structural::adjacency::Adjacency;
     /// use omics_variation::structural::breakend::Breakend;
     /// use omics_variation::structural::orientation::Orientation;
@@ -345,7 +345,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     /// let a = Breakend::try_new("seq0", Orientation::LowerFlank, 100)?;
     /// let b = Breakend::try_new("seq0", Orientation::HigherFlank, 200)?;
     /// let adjacency = Adjacency::<dna::Nucleotide>::try_new_paired(a, b, dna::Sequence::empty())?;
-    /// let variant = StructuralVariant::try_new(vec![adjacency])?;
+    /// let variant = Variant::try_new(vec![adjacency])?;
     /// assert_eq!(variant.kind(), Kind::Deletion);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -359,7 +359,7 @@ impl<N: Nucleotide> StructuralVariant<N> {
     }
 }
 
-impl<N: Nucleotide> fmt::Display for StructuralVariant<N> {
+impl<N: Nucleotide> fmt::Display for Variant<N> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let tokens = self
             .adjacencies
@@ -370,7 +370,7 @@ impl<N: Nucleotide> fmt::Display for StructuralVariant<N> {
     }
 }
 
-impl<N: Nucleotide + Complement> FromStr for StructuralVariant<N> {
+impl<N: Nucleotide + Complement> FromStr for Variant<N> {
     type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -383,7 +383,7 @@ impl<N: Nucleotide + Complement> FromStr for StructuralVariant<N> {
             .map(|token| token.parse::<Adjacency<N>>())
             .collect::<Result<Vec<_>, _>>()?;
 
-        Ok(StructuralVariant::try_new(adjacencies)?)
+        Ok(Variant::try_new(adjacencies)?)
     }
 }
 
@@ -403,7 +403,7 @@ fn breakend_key(breakend: &Breakend) -> BreakendKey {
 ///
 /// The key tags paired adjacencies ahead of single ones, then orders by the
 /// canonical breakend keys and finally by the insertion sequence. It backs the
-/// normalized ordering of the adjacencies in a [`StructuralVariant`].
+/// normalized ordering of the adjacencies in a [`Variant`].
 fn adjacency_key<N: Nucleotide>(
     adjacency: &Adjacency<N>,
 ) -> (u8, BreakendKey, BreakendKey, String) {
@@ -615,7 +615,7 @@ mod tests {
     use crate::structural::breakend::Breakend;
     use crate::structural::orientation::Orientation;
 
-    type Sv = StructuralVariant<dna::Nucleotide>;
+    type Sv = Variant<dna::Nucleotide>;
 
     fn bnd(orientation: Orientation, position: Number) -> Breakend {
         Breakend::try_new("seq0", orientation, position).unwrap()
@@ -1035,5 +1035,74 @@ mod tests {
         assert_eq!(with_duplicate.adjacencies().len(), 2);
         assert_eq!(canonical.kind(), with_duplicate.kind());
         assert_eq!(with_duplicate.kind(), Kind::Inversion);
+    }
+
+    #[test]
+    fn equal_classifications_hash_equally() {
+        use std::collections::HashSet;
+        use std::hash::Hash;
+        use std::hash::Hasher;
+
+        fn hash_of<T: Hash>(value: &T) -> u64 {
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            value.hash(&mut hasher);
+            hasher.finish()
+        }
+
+        let translocation = Kind::Translocation {
+            locality: Locality::Interchromosomal,
+            join: Join::FoldBack,
+        };
+        assert_eq!(hash_of(&translocation), hash_of(&translocation.clone()));
+        assert_eq!(
+            HashSet::from([
+                translocation,
+                translocation,
+                Kind::Translocation {
+                    locality: Locality::Interchromosomal,
+                    join: Join::CoLinear,
+                },
+                Kind::Deletion,
+            ])
+            .len(),
+            3
+        );
+        assert_eq!(
+            HashSet::from([
+                Locality::Interchromosomal,
+                Locality::Interchromosomal,
+                Locality::Intrachromosomal,
+            ])
+            .len(),
+            2
+        );
+        assert_eq!(
+            HashSet::from([Join::CoLinear, Join::CoLinear, Join::FoldBack]).len(),
+            2
+        );
+    }
+
+    #[test]
+    fn parse_errors_are_comparable() {
+        let parse = |input: &str| input.parse::<Sv>().unwrap_err();
+
+        assert_eq!(parse(""), ParseError::Empty);
+        assert_eq!(
+            parse("seq0:>:100::seq0:<:200(i)::."),
+            parse("seq0:>:100::seq0:<:200(i)::.")
+        );
+        assert!(matches!(
+            parse("seq0:>:100::seq0:<:200(i)::."),
+            ParseError::Adjacency(adjacency::ParseError::Breakend(
+                breakend::ParseError::Qualifier { .. }
+            ))
+        ));
+        assert_eq!(
+            parse("seq0:>:100(i)::seq0:<:200(i)::"),
+            ParseError::Adjacency(adjacency::ParseError::Insertion(
+                crate::AlleleTokenError::Empty
+            ))
+        );
+        assert_ne!(parse(""), parse("seq0:>:100(i)::seq0:<:200(i)::"));
     }
 }

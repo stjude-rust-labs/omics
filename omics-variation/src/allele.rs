@@ -16,7 +16,7 @@ use thiserror::Error;
 
 /// An error encountered while parsing an allele token in a variant string.
 #[derive(Error, Debug, Clone, PartialEq, Eq)]
-pub enum AlleleTokenError {
+pub enum Error {
     /// The token was blank. Use `.` for an empty allele.
     #[error("empty allele token (use `{MISSING_TOKEN}` for an empty allele)")]
     Empty,
@@ -27,9 +27,9 @@ pub enum AlleleTokenError {
 }
 
 /// Parses an allele token, mapping [`MISSING_TOKEN`] to the empty sequence.
-pub(crate) fn parse_token<N: Nucleotide>(token: &str) -> Result<Sequence<N>, AlleleTokenError> {
+pub(crate) fn parse_token<N: Nucleotide>(token: &str) -> Result<Sequence<N>, Error> {
     match token {
-        "" => Err(AlleleTokenError::Empty),
+        "" => Err(Error::Empty),
         MISSING_TOKEN => Ok(Sequence::empty()),
         token => Ok(token.parse()?),
     }
@@ -71,13 +71,10 @@ mod tests {
             parse_token::<dna::Nucleotide>("AT"),
             Ok("AT".parse::<dna::Sequence>().unwrap())
         );
-        assert_eq!(
-            parse_token::<dna::Nucleotide>(""),
-            Err(AlleleTokenError::Empty)
-        );
+        assert_eq!(parse_token::<dna::Nucleotide>(""), Err(Error::Empty));
         assert!(matches!(
             parse_token::<dna::Nucleotide>("A."),
-            Err(AlleleTokenError::Sequence(_))
+            Err(Error::Sequence(_))
         ));
     }
 

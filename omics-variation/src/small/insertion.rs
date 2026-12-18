@@ -18,7 +18,7 @@ use crate::small::interbase_interval;
 /// Serialized top-level variants use interbase coordinates with the `(i)`
 /// qualifier. Base coordinates with `(b)` are rejected because an insertion
 /// occurs at a boundary between bases rather than on an existing base.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Variant<N: Nucleotide> {
     /// The interbase boundary at which the alternate allele is inserted.
     coordinate: Coordinate<Interbase>,
@@ -40,7 +40,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna::Nucleotide;
-    /// use omics_variation::variant::insertion::Variant;
+    /// use omics_variation::small::insertion::Variant;
     ///
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.alternate().to_string(), "AT");
@@ -54,7 +54,7 @@ impl<N: Nucleotide> Variant<N> {
     /// use omics_coordinate::system::Interbase;
     /// use omics_molecule::polymer::dna::Nucleotide;
     /// use omics_molecule::sequence::Sequence;
-    /// use omics_variation::variant::insertion::Variant;
+    /// use omics_variation::small::insertion::Variant;
     ///
     /// let coordinate = "seq0:+:100".parse::<Coordinate<Interbase>>()?;
     /// let alternate = "AT".parse::<Sequence<Nucleotide>>()?;
@@ -81,7 +81,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::insertion::Variant;
+    /// # use omics_variation::small::insertion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.coordinate().position().get(), 100);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -96,7 +96,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::insertion::Variant;
+    /// # use omics_variation::small::insertion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.alternate().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -114,7 +114,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::insertion::Variant;
+    /// # use omics_variation::small::insertion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// let interval = variant.interbase_interval();
     /// assert_eq!(
@@ -138,7 +138,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::insertion::Variant;
+    /// # use omics_variation::small::insertion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(
     ///     variant
@@ -167,7 +167,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::insertion::Variant;
+    /// # use omics_variation::small::insertion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.alteration().alternate().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -189,8 +189,8 @@ impl<N: Nucleotide> TryFrom<(Coordinate<Interbase>, Alteration<N>)> for Variant<
     /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::system::Interbase;
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::variant::Alteration;
-    /// use omics_variation::variant::insertion::Variant;
+    /// use omics_variation::small::Alteration;
+    /// use omics_variation::small::insertion::Variant;
     ///
     /// let coordinate = Coordinate::<Interbase>::try_from("seq0:+:100")?;
     /// let alteration = Alteration::<dna::Nucleotide>::try_new(dna::Sequence::empty(), "AT".parse()?)?;

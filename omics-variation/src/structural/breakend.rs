@@ -15,7 +15,7 @@ use crate::structural::orientation;
 use crate::structural::orientation::Orientation;
 
 /// A parse error related to a [`Breakend`].
-#[derive(Error, Debug)]
+#[derive(Error, Debug, PartialEq, Eq)]
 pub enum ParseError {
     /// The breakend did not have the three colon-separated fields.
     #[error("invalid breakend format: `{0}`")]

@@ -6,11 +6,11 @@ use criterion::Criterion;
 use criterion::criterion_group;
 use criterion::criterion_main;
 use omics_molecule::polymer::dna;
-use omics_variation::Variant;
-use omics_variation::VariantInterval;
+use omics_variation::SmallVariant;
+use omics_variation::small::VariantInterval;
 
 /// A DNA variant used by these benchmarks.
-type DnaVariant = Variant<dna::Nucleotide>;
+type DnaVariant = SmallVariant<dna::Nucleotide>;
 
 /// A base-qualified single nucleotide variant fixture.
 const SNV: &str = "seq0:+:100(b):A:C";
@@ -83,7 +83,7 @@ fn display_variant(variant: &DnaVariant) -> String {
 }
 
 /// Normalizes a variant.
-fn normalize_variant(variant: &DnaVariant) -> Result<DnaVariant, omics_variation::Error> {
+fn normalize_variant(variant: &DnaVariant) -> Result<DnaVariant, omics_variation::small::Error> {
     black_box(variant).normalize()
 }
 

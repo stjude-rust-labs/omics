@@ -8,8 +8,8 @@ use omics_molecule::compound::Nucleotide;
 use omics_molecule::sequence::Sequence;
 use thiserror::Error;
 
+use crate::AlleleTokenError;
 use crate::allele;
-use crate::allele::AlleleTokenError;
 use crate::structural::breakend;
 use crate::structural::breakend::Breakend;
 
@@ -40,7 +40,7 @@ pub enum Error {
 }
 
 /// A parse error related to an [`Adjacency`].
-#[derive(Error, Debug)]
+#[derive(Error, Debug, PartialEq, Eq)]
 pub enum ParseError {
     /// The adjacency did not split into exactly three `::`-separated fields.
     #[error("invalid adjacency format: `{0}`")]

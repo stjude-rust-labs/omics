@@ -8,12 +8,12 @@
 use std::env;
 
 use omics_molecule::polymer::dna;
-use omics_variation::Variant;
+use omics_variation::SmallVariant;
 
 fn main() -> anyhow::Result<()> {
     let variant = env::args().nth(1).expect("missing variant");
 
-    let variant = variant.parse::<Variant<dna::Nucleotide>>()?;
+    let variant = variant.parse::<SmallVariant<dna::Nucleotide>>()?;
     println!("{variant:#?}");
 
     Ok(())
