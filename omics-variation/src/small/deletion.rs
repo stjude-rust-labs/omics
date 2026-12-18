@@ -125,8 +125,8 @@ impl<N: Nucleotide> Variant<N> {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn reference_interval(&self) -> Interval<Base> {
-        // SAFETY: construction validated that this span is representable.
-        base_interval(&self.coordinate, self.alteration.reference().len()).unwrap()
+        base_interval(&self.coordinate, self.alteration.reference().len())
+            .expect("invariant: deletion constructor validated representable reference span")
     }
 
     /// Gets the zero-width interval spanned by the alternate allele.
