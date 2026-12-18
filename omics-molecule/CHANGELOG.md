@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.4.0 - 12-18-2026
 
 ### Added
 
@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `polymer`, and `sequence` modules and runnable examples, and fixed a broken
   intra-doc link on `Relation::into_nucleotides`
   ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
+
+### Crate Updates
+
+- `omics-core`: bumped to v0.2.0
+  ([release](https://github.com/stjude-rust-labs/omics/releases/tag/omics-core-v0.2.0))
 
 ## 0.3.0 - 11-15-2026
 
