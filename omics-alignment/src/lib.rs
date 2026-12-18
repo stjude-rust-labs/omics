@@ -82,11 +82,11 @@
 //! use omics_alignment::algorithm::global;
 //! use omics_molecule::polymer::dna;
 //!
-//! let reference = "ACGTACGT".parse::<dna::Molecule>()?.into_inner();
-//! let query = "ACGACGT".parse::<dna::Molecule>()?.into_inner();
+//! let reference = "ACGTACGT".parse::<dna::Sequence>()?;
+//! let query = "ACGACGT".parse::<dna::Sequence>()?;
 //!
 //! let scoring = Scoring::try_new(2, -3, -2, -1)?;
-//! let outcome = global(&reference, &query, scoring)?;
+//! let outcome = global(reference.as_ref(), query.as_ref(), scoring)?;
 //! assert_eq!(outcome.cigar().to_string(), "3=1D4=");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```

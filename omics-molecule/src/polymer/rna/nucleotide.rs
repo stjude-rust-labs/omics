@@ -19,7 +19,7 @@ use crate::polymer::dna;
 // the signatures look identical (they will be converted to string differently).
 
 /// An error when parsing a nucleotide.
-#[derive(Error, Debug)]
+#[derive(Error, Debug, PartialEq, Eq)]
 pub enum ParseError {
     /// An invalid format was attempted to be parsed.
     #[error("invalid nucleotide format `{0}`")]
@@ -31,7 +31,7 @@ pub enum ParseError {
 }
 
 /// An error related to a [`Nucleotide`].
-#[derive(Error, Debug)]
+#[derive(Error, Debug, PartialEq, Eq)]
 pub enum Error {
     /// An invalid nucleotide was attempted to be created from a [`char`].
     #[error("invalid nucleotide `{0}`")]
@@ -227,10 +227,7 @@ mod tests {
         assert_eq!(err.to_string(), "invalid nucleotide format `word`");
 
         let err = "q".parse::<Nucleotide>().unwrap_err();
-        assert!(matches!(
-            err,
-            Error::ParseError(ParseError::InvalidNucleotide(_))
-        ));
+        assert_eq!(err, Error::ParseError(ParseError::InvalidNucleotide('q')));
         assert_eq!(err.to_string(), "invalid nucleotide `q`");
 
         let err = "t".parse::<Nucleotide>().unwrap_err();

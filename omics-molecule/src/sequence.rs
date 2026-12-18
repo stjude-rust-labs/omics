@@ -1,33 +1,32 @@
 //! Generic nucleotide sequences.
 //!
-//! A [`Sequence`] is the generic sibling of the concrete
-//! [`dna::Molecule`](crate::polymer::dna::Molecule) — an ordered run of
-//! [`Nucleotide`]s used to represent a variant allele. An empty sequence is a
-//! valid allele (it denotes a missing side of an insertion or deletion) and is
-//! rendered/parsed using [`omics_core::MISSING_TOKEN`].
+//! A [`Sequence`] is an ordered run of [`Nucleotide`]s. The [`dna::Sequence`]
+//! and [`rna::Sequence`] aliases name the DNA and RNA forms.
+//!
+//! A [`Sequence`] parses from and displays as its nucleotide characters, so an
+//! empty sequence is written as the empty string. Formats that need a visible
+//! token for an empty sequence, such as variant alleles, handle that encoding
+//! themselves.
 
 use std::str::FromStr;
 
-use omics_core::MISSING_TOKEN;
 use thiserror::Error;
 
 use crate::compound::Nucleotide;
+use crate::polymer::dna;
+use crate::polymer::rna;
 
 /// An error encountered while parsing a [`Sequence`].
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
-    /// The token was empty (use `.` to denote a missing allele).
-    #[error("empty sequence token (use `.` for a missing allele)")]
-    EmptyToken,
-
     /// A nucleotide within the token could not be parsed.
     #[error("invalid nucleotide in sequence: `{0}`")]
     Nucleotide(String),
 }
 
-/// An ordered run of [`Nucleotide`]s representing a variant allele.
+/// An ordered run of [`Nucleotide`]s.
 ///
-/// An empty [`Sequence`] is valid and denotes a missing allele.
+/// An empty [`Sequence`] is valid.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Sequence<N: Nucleotide>(Vec<N>);
 
@@ -45,6 +44,21 @@ impl<N: Nucleotide> Sequence<N> {
     /// ```
     pub fn new(inner: Vec<N>) -> Self {
         Self(inner)
+    }
+
+    /// Creates an empty [`Sequence`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_molecule::polymer::dna;
+    ///
+    /// let seq = dna::Sequence::empty();
+    /// assert!(seq.is_empty());
+    /// assert_eq!(seq.to_string(), "");
+    /// ```
+    pub const fn empty() -> Self {
+        Self(Vec::new())
     }
 
     /// Gets the nucleotides of this [`Sequence`] as a slice.
@@ -92,7 +106,7 @@ impl<N: Nucleotide> Sequence<N> {
         self.0.len()
     }
 
-    /// Returns whether this [`Sequence`] is empty (a missing allele).
+    /// Returns whether this [`Sequence`] has no nucleotides.
     ///
     /// # Examples
     ///
@@ -154,6 +168,17 @@ impl<N: Nucleotide> Sequence<N> {
             .take_while(|(a, b)| a == b)
             .count()
     }
+
+    /// Gets the fraction of nucleotides for which `is_gc` holds, or [`None`]
+    /// when this [`Sequence`] is empty.
+    fn gc_fraction(&self, is_gc: impl Fn(&N) -> bool) -> Option<f32> {
+        if self.is_empty() {
+            return None;
+        }
+
+        let count = self.0.iter().filter(|n| is_gc(n)).count();
+        Some(count as f32 / self.0.len() as f32)
+    }
 }
 
 impl<N: Nucleotide + crate::compound::Complement> Sequence<N> {
@@ -174,18 +199,76 @@ impl<N: Nucleotide + crate::compound::Complement> Sequence<N> {
     }
 }
 
+impl Sequence<dna::Nucleotide> {
+    /// Gets the GC content of this [`Sequence`], or [`None`] when it is empty.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_molecule::polymer::dna;
+    ///
+    /// let seq = "ACGT".parse::<dna::Sequence>()?;
+    /// assert_eq!(seq.gc_content(), Some(0.5));
+    /// assert_eq!(dna::Sequence::empty().gc_content(), None);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn gc_content(&self) -> Option<f32> {
+        self.gc_fraction(|n| matches!(n, dna::Nucleotide::C | dna::Nucleotide::G))
+    }
+}
+
+impl Sequence<rna::Nucleotide> {
+    /// Gets the GC content of this [`Sequence`], or [`None`] when it is empty.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_molecule::polymer::rna;
+    ///
+    /// let seq = "ACGU".parse::<rna::Sequence>()?;
+    /// assert_eq!(seq.gc_content(), Some(0.5));
+    /// assert_eq!(rna::Sequence::empty().gc_content(), None);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn gc_content(&self) -> Option<f32> {
+        self.gc_fraction(|n| matches!(n, rna::Nucleotide::C | rna::Nucleotide::G))
+    }
+}
+
+impl<N: Nucleotide> AsRef<[N]> for Sequence<N> {
+    fn as_ref(&self) -> &[N] {
+        &self.0
+    }
+}
+
+impl<N: Nucleotide> From<Vec<N>> for Sequence<N> {
+    fn from(inner: Vec<N>) -> Self {
+        Self(inner)
+    }
+}
+
+impl<N: Nucleotide> IntoIterator for Sequence<N> {
+    type IntoIter = std::vec::IntoIter<N>;
+    type Item = N;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
+impl<'a, N: Nucleotide> IntoIterator for &'a Sequence<N> {
+    type IntoIter = std::slice::Iter<'a, N>;
+    type Item = &'a N;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
 impl<N: Nucleotide> FromStr for Sequence<N> {
     type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if s.is_empty() {
-            return Err(ParseError::EmptyToken);
-        }
-
-        if s == MISSING_TOKEN {
-            return Ok(Self(Vec::new()));
-        }
-
         s.chars()
             .map(|c| {
                 c.to_string()
@@ -207,10 +290,6 @@ impl<N: Nucleotide> TryFrom<&str> for Sequence<N> {
 
 impl<N: Nucleotide> std::fmt::Display for Sequence<N> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.0.is_empty() {
-            return write!(f, "{MISSING_TOKEN}");
-        }
-
         for nucleotide in &self.0 {
             write!(f, "{nucleotide}")?;
         }
@@ -221,12 +300,13 @@ impl<N: Nucleotide> std::fmt::Display for Sequence<N> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
-    use crate::polymer::dna;
 
     #[test]
     fn it_parses_and_displays_a_multibase_sequence() -> Result<(), Box<dyn std::error::Error>> {
-        let seq = "ACGT".parse::<Sequence<dna::Nucleotide>>()?;
+        let seq = "ACGT".parse::<dna::Sequence>()?;
         assert_eq!(seq.len(), 4);
         assert!(!seq.is_empty());
         assert_eq!(seq.to_string(), "ACGT");
@@ -234,29 +314,71 @@ mod tests {
     }
 
     #[test]
-    fn it_parses_and_displays_the_missing_allele() -> Result<(), Box<dyn std::error::Error>> {
-        let seq = ".".parse::<Sequence<dna::Nucleotide>>()?;
+    fn it_parses_and_displays_the_empty_sequence() -> Result<(), Box<dyn std::error::Error>> {
+        let seq = "".parse::<dna::Sequence>()?;
         assert!(seq.is_empty());
-        assert_eq!(seq.to_string(), ".");
+        assert_eq!(seq, dna::Sequence::empty());
+        assert_eq!(seq.to_string(), "");
         Ok(())
     }
 
     #[test]
-    fn it_rejects_an_empty_token() {
-        let err = "".parse::<Sequence<dna::Nucleotide>>().unwrap_err();
-        assert!(matches!(err, ParseError::EmptyToken));
+    fn it_rejects_the_missing_token() {
+        let err = ".".parse::<dna::Sequence>().unwrap_err();
+        assert_eq!(err, ParseError::Nucleotide(String::from(".")));
     }
 
     #[test]
     fn it_rejects_an_invalid_nucleotide() {
-        let err = "AQ".parse::<Sequence<dna::Nucleotide>>().unwrap_err();
-        assert!(matches!(err, ParseError::Nucleotide(_)));
+        let err = "AQ".parse::<dna::Sequence>().unwrap_err();
+        assert_eq!(err, ParseError::Nucleotide(String::from("Q")));
+        assert_eq!(err.to_string(), "invalid nucleotide in sequence: `Q`");
+
+        let err = "ACGT".parse::<rna::Sequence>().unwrap_err();
+        assert_eq!(err, ParseError::Nucleotide(String::from("T")));
+    }
+
+    #[test]
+    fn it_computes_gc_content() -> Result<(), Box<dyn std::error::Error>> {
+        assert_eq!("ACGT".parse::<dna::Sequence>()?.gc_content(), Some(0.5));
+        assert_eq!("ACGU".parse::<rna::Sequence>()?.gc_content(), Some(0.5));
+        assert_eq!(dna::Sequence::empty().gc_content(), None);
+        assert_eq!(rna::Sequence::empty().gc_content(), None);
+        Ok(())
+    }
+
+    #[test]
+    fn it_exposes_nucleotides_as_a_slice_and_iterators() -> Result<(), Box<dyn std::error::Error>> {
+        use dna::Nucleotide::*;
+
+        let seq = "ACG".parse::<dna::Sequence>()?;
+        let slice: &[dna::Nucleotide] = seq.as_ref();
+        assert_eq!(slice, &[A, C, G]);
+
+        let borrowed = (&seq).into_iter().copied().collect::<Vec<_>>();
+        assert_eq!(borrowed, vec![A, C, G]);
+
+        let owned = seq.clone().into_iter().collect::<Vec<_>>();
+        assert_eq!(owned, vec![A, C, G]);
+
+        assert_eq!(dna::Sequence::from(vec![A, C, G]), seq);
+        Ok(())
+    }
+
+    #[test]
+    fn it_supports_clone_eq_and_hash() -> Result<(), Box<dyn std::error::Error>> {
+        let seq = "ACGT".parse::<dna::Sequence>()?;
+        let mut set = HashSet::new();
+        set.insert(seq.clone());
+        assert!(set.contains(&seq));
+        assert!(!set.contains(&dna::Sequence::empty()));
+        Ok(())
     }
 
     #[test]
     fn it_computes_shared_prefix_and_suffix() -> Result<(), Box<dyn std::error::Error>> {
-        let a = "AATG".parse::<Sequence<dna::Nucleotide>>()?;
-        let b = "AACG".parse::<Sequence<dna::Nucleotide>>()?;
+        let a = "AATG".parse::<dna::Sequence>()?;
+        let b = "AACG".parse::<dna::Sequence>()?;
         assert_eq!(a.shared_prefix_len(&b), 2); // "AA"
         assert_eq!(a.shared_suffix_len(&b), 1); // "G"
         Ok(())
@@ -264,24 +386,21 @@ mod tests {
 
     #[test]
     fn it_reverse_complements_a_dna_sequence() {
-        use crate::polymer::dna::Nucleotide;
-        let seq = Sequence::<Nucleotide>::from_str("ATGC").unwrap();
+        let seq = dna::Sequence::from_str("ATGC").unwrap();
         assert_eq!(seq.reverse_complement().to_string(), "GCAT");
     }
 
     #[test]
     fn it_reverse_complements_an_empty_sequence() {
-        use crate::polymer::dna::Nucleotide;
-        let seq = Sequence::<Nucleotide>::from_str(".").unwrap();
-        assert!(seq.reverse_complement().is_empty());
+        assert!(dna::Sequence::empty().reverse_complement().is_empty());
     }
 
     #[test]
     fn shared_prefix_and_suffix_do_not_overlap_count() -> Result<(), Box<dyn std::error::Error>> {
         // Identical single base: prefix counts it, suffix must not
         // double-count.
-        let a = "A".parse::<Sequence<dna::Nucleotide>>()?;
-        let b = "A".parse::<Sequence<dna::Nucleotide>>()?;
+        let a = "A".parse::<dna::Sequence>()?;
+        let b = "A".parse::<dna::Sequence>()?;
         assert_eq!(a.shared_prefix_len(&b), 1);
         assert_eq!(a.shared_suffix_len(&b), 0);
         Ok(())

@@ -7,7 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+* Added `Sequence::empty`, and implemented `AsRef<[N]>`, `From<Vec<N>>`, and
+  owned and borrowed `IntoIterator` for `Sequence<N>`. `Sequence` is now also
+  re-exported at the crate root.
+* Derived `PartialEq` and `Eq` for the DNA and RNA nucleotide `Error` and
+  `ParseError` types, `sequence::ParseError`, `relation::Error`, and
+  `substitution::Error`. Derived `Clone`, `Copy`, and `Hash` for `Relation`,
+  `Substitution`, `compound::Kind`, and `substitution::Kind`.
+
 ### Changed
+
+* **Breaking:** removed `dna::Molecule`, `rna::Molecule`, `dna::Error`, and
+  `rna::Error`. Use the new `dna::Sequence` and `rna::Sequence` aliases for
+  `Sequence<dna::Nucleotide>` and `Sequence<rna::Nucleotide>` instead.
+* **Breaking:** `gc_content` now lives on `dna::Sequence` and `rna::Sequence`
+  and returns `Option<f32>`, which is `None` for an empty sequence instead of
+  `NaN`.
+* **Breaking:** `Sequence` now parses from and displays as its plain
+  nucleotide characters. The empty string parses as the empty sequence, an
+  empty sequence displays as the empty string, and `.` is rejected as an
+  invalid nucleotide. `sequence::ParseError::EmptyToken` was removed. Variant
+  strings in `omics-variation` still write an empty allele as `.`.
 
 * Expanded the crate documentation with an overview of the `compound`,
   `polymer`, and `sequence` modules and runnable examples, and fixed a broken

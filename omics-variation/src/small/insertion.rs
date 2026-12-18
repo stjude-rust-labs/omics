@@ -71,7 +71,7 @@ impl<N: Nucleotide> Variant<N> {
     {
         let coordinate = coordinate.try_into()?;
         let alternate = alternate.try_into()?;
-        let alteration = Alteration::try_new(Sequence::new(Vec::new()), alternate)?;
+        let alteration = Alteration::try_new(Sequence::empty(), alternate)?;
         Self::try_from((coordinate, alteration))
     }
 
@@ -188,12 +188,12 @@ impl<N: Nucleotide> TryFrom<(Coordinate<Interbase>, Alteration<N>)> for Variant<
     /// ```
     /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::system::Interbase;
-    /// use omics_molecule::polymer::dna::Nucleotide;
+    /// use omics_molecule::polymer::dna;
     /// use omics_variation::variant::Alteration;
     /// use omics_variation::variant::insertion::Variant;
     ///
     /// let coordinate = Coordinate::<Interbase>::try_from("seq0:+:100")?;
-    /// let alteration = Alteration::<Nucleotide>::try_new(".".parse()?, "AT".parse()?)?;
+    /// let alteration = Alteration::<dna::Nucleotide>::try_new(dna::Sequence::empty(), "AT".parse()?)?;
     /// let variant = Variant::try_from((coordinate, alteration))?;
     /// assert_eq!(variant.alternate().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -232,7 +232,7 @@ mod tests {
     fn it_builds_an_insertion_from_an_alteration() {
         let coordinate = Coordinate::<Interbase>::try_from("seq0:+:100").unwrap();
         let alteration = Alteration::<dna::Nucleotide>::try_new(
-            Sequence::try_from(".").unwrap(),
+            Sequence::empty(),
             Sequence::try_from("AT").unwrap(),
         )
         .unwrap();
@@ -254,7 +254,7 @@ mod tests {
         // A deletion, not an insertion.
         let alteration = Alteration::<dna::Nucleotide>::try_new(
             Sequence::try_from("A").unwrap(),
-            Sequence::try_from(".").unwrap(),
+            Sequence::empty(),
         )
         .unwrap();
         let err = Variant::try_from((coordinate, alteration)).unwrap_err();

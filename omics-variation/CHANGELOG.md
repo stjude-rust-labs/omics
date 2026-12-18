@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   base-2 and base-10 logarithmic conversions
   ([#20](https://github.com/stjude-rust-labs/omics/pull/20)).
 
+### Changed
+
+* **Breaking:** small-variant alleles and adjacency insertions now go through
+  one shared allele token codec. `.` still denotes an empty allele or
+  insertion and blank fields are still rejected, but the reference, alternate,
+  and insertion parse errors now carry the new `AlleleTokenError` instead of
+  `omics_molecule::sequence::ParseError`. Build an empty allele with
+  `Sequence::empty()` rather than parsing `"."`.
+
 ## 0.4.0 - 11-15-2026
 
 ### Added

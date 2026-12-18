@@ -271,16 +271,15 @@ mod tests {
     fn it_classifies_every_kind() {
         assert_eq!(alt("A", "C").kind(), Kind::Snv);
         assert_eq!(alt("AT", "GC").kind(), Kind::Mnv);
-        assert_eq!(alt(".", "AT").kind(), Kind::Insertion);
-        assert_eq!(alt("AT", ".").kind(), Kind::Deletion);
+        assert_eq!(alt("", "AT").kind(), Kind::Insertion);
+        assert_eq!(alt("AT", "").kind(), Kind::Deletion);
         assert_eq!(alt("AT", "G").kind(), Kind::Delins);
     }
 
     #[test]
     fn it_rejects_both_empty() {
-        let err =
-            Alteration::<dna::Nucleotide>::try_new(".".parse().unwrap(), ".".parse().unwrap())
-                .unwrap_err();
+        let err = Alteration::<dna::Nucleotide>::try_new(Sequence::empty(), Sequence::empty())
+            .unwrap_err();
         assert!(matches!(err, Error::BothEmpty));
     }
 

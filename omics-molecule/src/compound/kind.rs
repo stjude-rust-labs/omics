@@ -1,7 +1,7 @@
 //! Kinds of compounds for nucleotides.
 
 /// A kind of compound for a nucleotide.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Kind {
     /// Purine nucleotide.
     Purine,

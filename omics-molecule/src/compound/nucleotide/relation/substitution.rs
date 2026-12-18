@@ -8,7 +8,7 @@ pub use kind::Kind;
 use thiserror::Error;
 
 /// An error related to a [`Substitution`].
-#[derive(Error, Debug)]
+#[derive(Error, Debug, PartialEq, Eq)]
 pub enum Error<N: Nucleotide> {
     /// Attempted to create a [`Substitution`] with identical reference and
     /// alternate nucleotides.
@@ -20,7 +20,7 @@ pub enum Error<N: Nucleotide> {
 type Result<T, N> = std::result::Result<T, Error<N>>;
 
 /// The substitution of a reference nucleotide wth an alternate nucleotide.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct Substitution<N: Nucleotide> {
     /// The reference allele.
     reference: N,
@@ -146,15 +146,8 @@ mod tests {
     }
 
     #[test]
-    fn it_correctly_refuses_to_create_a_substitution_with_identical_nucleotides()
-    -> std::result::Result<(), Box<dyn std::error::Error>> {
-        let substitution = Substitution::try_new(Nucleotide::A, Nucleotide::T)?;
-
-        assert_eq!(substitution.kind(), Kind::Transversion);
-        assert_eq!(substitution.reference(), &Nucleotide::A);
-        assert_eq!(substitution.alternate(), &Nucleotide::T);
-        assert_eq!(substitution.into_parts(), (Nucleotide::A, Nucleotide::T));
-
-        Ok(())
+    fn it_correctly_refuses_to_create_a_substitution_with_identical_nucleotides() {
+        let err = Substitution::try_new(Nucleotide::A, Nucleotide::A).unwrap_err();
+        assert_eq!(err, Error::Identical(Nucleotide::A));
     }
 }

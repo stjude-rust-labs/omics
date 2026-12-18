@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   coordinates, align nucleotides directly, and walk a negative-strand CIGAR
   step by step
   ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
+* Updated the nucleotide alignment example to use `dna::Sequence`.
 
 ## 0.1.0 - 11-15-2026
 
