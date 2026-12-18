@@ -252,7 +252,11 @@ fn binary_sequences(maximum_length: usize) -> Vec<Vec<u8>> {
 
     for length in 0..=maximum_length {
         for bits in 0..(1usize << length) {
-            sequences.push((0..length).map(|bit| ((bits >> bit) & 1) as u8).collect());
+            sequences.push(
+                (0..length)
+                    .map(|bit| u8::from(((bits >> bit) & 1) != 0))
+                    .collect(),
+            );
         }
     }
 

@@ -192,6 +192,11 @@ impl Count {
 
         // Compare in logarithmic space so that the rounding error in `value`,
         // which grows with its magnitude, does not reject an integral count.
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "rounded is an exact integer in 1.0..=u32::MAX as f64"
+        )]
         let count = Self::new(rounded as u32);
         let expected = match base {
             LogarithmicBase::Two => count.log2(ploidy),
