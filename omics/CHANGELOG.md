@@ -19,6 +19,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   ([#29](https://github.com/stjude-rust-labs/omics/pull/29)).
 * Updated the molecule example to use `dna::Sequence`, which replaces
   `dna::Molecule` in `omics-molecule`.
+* Updated the variation example to use `omics::variation::SmallVariant`,
+  `omics::variation::CopyNumberVariant`, and `omics::variation::small::Kind`
+  after `omics-variation` reorganized into `small`, `structural`, and
+  `copy_number` tiers.
 
 ## 0.5.0 - 11-15-2026
 

@@ -12,13 +12,13 @@ use omics_molecule::compound::Nucleotide;
 use omics_molecule::sequence::Sequence;
 use thiserror::Error;
 
-use crate::PositionQualifier;
-use crate::qualified_position;
 use crate::small::Alteration;
 use crate::small::Kind;
 use crate::small::KindError;
+use crate::small::PositionQualifier;
 use crate::small::base_interval;
-use crate::split_qualified_position;
+use crate::small::qualified_position;
+use crate::small::split_qualified_position;
 
 /// A parse error related to a [`Variant`].
 #[derive(Error, Debug)]
@@ -69,7 +69,50 @@ where
 
     /// The alleles did not form a valid alteration.
     #[error(transparent)]
-    Alteration(crate::small::Error),
+    Alteration(crate::small::AlterationError),
+}
+
+impl<N: Nucleotide> PartialEq for ParseError<N>
+where
+    <N as FromStr>::Err: std::fmt::Debug + std::fmt::Display + PartialEq,
+{
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::InvalidFormat(a), Self::InvalidFormat(b)) => a == b,
+            (Self::CoordinateError(a), Self::CoordinateError(b)) => a == b,
+            (
+                Self::CoordinateSystemQualifier { position: a },
+                Self::CoordinateSystemQualifier { position: b },
+            ) => a == b,
+            (Self::ReferenceNucleotide(a), Self::ReferenceNucleotide(b)) => a == b,
+            (Self::AlternateNucleotide(a), Self::AlternateNucleotide(b)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+impl<N: Nucleotide> Eq for ParseError<N> where
+    <N as FromStr>::Err: std::fmt::Debug + std::fmt::Display + Eq
+{
+}
+
+impl<N: Nucleotide> PartialEq for Error<N>
+where
+    <N as FromStr>::Err: std::fmt::Debug + std::fmt::Display + PartialEq,
+{
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Identical(a), Self::Identical(b)) => a == b,
+            (Self::Parse(a), Self::Parse(b)) => a == b,
+            (Self::Alteration(a), Self::Alteration(b)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+impl<N: Nucleotide> Eq for Error<N> where
+    <N as FromStr>::Err: std::fmt::Debug + std::fmt::Display + Eq
+{
 }
 
 /// A single nucleotide variant.
@@ -77,7 +120,7 @@ where
 /// Serialized `SNV` strings use base coordinates with the `(b)` qualifier.
 /// Interbase coordinates with `(i)` are rejected because an `SNV` substitutes
 /// one existing base.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Variant<N: Nucleotide> {
     /// The coordinate of the substituted base.
     coordinate: Coordinate<Base>,
@@ -100,7 +143,7 @@ where
     /// use omics_coordinate::base::Coordinate;
     /// use omics_coordinate::system::Base;
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::snv::Variant;
+    /// use omics_variation::small::snv::Variant;
     ///
     /// let variant = Variant::<dna::Nucleotide>::try_new(
     ///     "seq0:+:1".parse::<Coordinate>()?,
@@ -124,7 +167,7 @@ where
             Sequence::new(vec![alternate_nucleotide]),
         )
         .map_err(|err| match err {
-            crate::small::Error::Identical(_) => Error::Identical(reference_nucleotide),
+            crate::small::AlterationError::Identical(_) => Error::Identical(reference_nucleotide),
             other => Error::Alteration(other),
         })?;
 
@@ -145,7 +188,7 @@ impl<N: Nucleotide> Variant<N> {
     /// use omics_coordinate::base::Coordinate;
     /// use omics_coordinate::system::Base;
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::snv::Variant;
+    /// use omics_variation::small::snv::Variant;
     ///
     /// let variant = "seq0:+:1(b):A:T".parse::<Variant<dna::Nucleotide>>()?;
     ///
@@ -165,7 +208,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::snv::Variant;
+    /// use omics_variation::small::snv::Variant;
     ///
     /// let variant = "seq0:+:1(b):A:T".parse::<Variant<dna::Nucleotide>>()?;
     /// assert_eq!(variant.reference(), dna::Nucleotide::A);
@@ -184,7 +227,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::snv::Variant;
+    /// use omics_variation::small::snv::Variant;
     ///
     /// let variant = "seq0:+:1(b):A:T".parse::<Variant<dna::Nucleotide>>()?;
     /// assert_eq!(variant.alternate(), dna::Nucleotide::T);
@@ -206,7 +249,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::snv::Variant;
+    /// use omics_variation::small::snv::Variant;
     ///
     /// let variant = "seq0:+:1(b):A:C".parse::<Variant<dna::Nucleotide>>()?;
     /// let interval = variant.interval();
@@ -226,7 +269,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::snv::Variant;
+    /// use omics_variation::small::snv::Variant;
     ///
     /// let variant = "seq0:+:1(b):A:C".parse::<Variant<dna::Nucleotide>>()?;
     /// assert_eq!(variant.alteration().reference().to_string(), "A");
@@ -251,8 +294,8 @@ impl<N: Nucleotide> TryFrom<(Coordinate<Base>, Alteration<N>)> for Variant<N> {
     /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::system::Base;
     /// use omics_molecule::polymer::dna::Nucleotide;
-    /// use omics_variation::snv::Variant;
-    /// use omics_variation::variant::Alteration;
+    /// use omics_variation::small::Alteration;
+    /// use omics_variation::small::snv::Variant;
     ///
     /// let coordinate = "seq0:+:1".parse::<Coordinate<Base>>()?;
     /// let alteration = Alteration::<Nucleotide>::try_new("A".parse()?, "C".parse()?)?;
@@ -531,5 +574,100 @@ mod tests {
             err.to_string(),
             "position `1(i)` must end with `(b)` for a base coordinate"
         );
+    }
+
+    #[test]
+    fn snv_errors_are_comparable() {
+        let parse = |input: &str| input.parse::<Variant<dna::Nucleotide>>().unwrap_err();
+
+        assert_eq!(
+            parse("seq0:+:1(b):A:A"),
+            Error::Identical(dna::Nucleotide::A)
+        );
+        assert_eq!(
+            parse("seq0:+:1:A:C"),
+            Error::Parse(ParseError::CoordinateSystemQualifier {
+                position: String::from("1"),
+            })
+        );
+        assert_eq!(parse("seq0:+:1(b):.:C"), parse("seq0:+:1(b):.:C"));
+        assert_ne!(parse("seq0:+:1(b):.:C"), parse("seq0:+:1(b):A:."));
+        assert_ne!(
+            parse("seq0:+:1(b):A:A"),
+            Error::Identical(dna::Nucleotide::C)
+        );
+
+        let rna = "seq0:+:1(b):U:U"
+            .parse::<Variant<rna::Nucleotide>>()
+            .unwrap_err();
+        assert_eq!(rna, Error::Identical(rna::Nucleotide::U));
+    }
+
+    /// A nucleotide whose parse error deliberately implements neither
+    /// `PartialEq` nor `Eq`.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    enum Glyph {
+        X,
+        Y,
+    }
+
+    #[derive(Debug)]
+    struct GlyphError(String);
+
+    impl std::fmt::Display for GlyphError {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(f, "invalid glyph `{}`", self.0)
+        }
+    }
+
+    impl std::fmt::Display for Glyph {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Glyph::X => f.write_str("X"),
+                Glyph::Y => f.write_str("Y"),
+            }
+        }
+    }
+
+    impl FromStr for Glyph {
+        type Err = GlyphError;
+
+        fn from_str(s: &str) -> Result<Self, Self::Err> {
+            match s {
+                "X" => Ok(Glyph::X),
+                "Y" => Ok(Glyph::Y),
+                other => Err(GlyphError(other.to_owned())),
+            }
+        }
+    }
+
+    impl Nucleotide for Glyph {
+        fn kind(&self) -> omics_molecule::compound::Kind {
+            omics_molecule::compound::Kind::Purine
+        }
+    }
+
+    #[test]
+    fn it_supports_nucleotides_with_non_comparable_parse_errors()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let variant = "seq0:+:1(b):X:Y".parse::<Variant<Glyph>>()?;
+        assert_eq!(variant.reference(), Glyph::X);
+        assert_eq!(variant.alternate(), Glyph::Y);
+        assert_eq!(variant.to_string(), "seq0:+:1(b):X:Y");
+
+        let coordinate = "seq0:+:1".parse::<Coordinate<Base>>()?;
+        assert_eq!(Variant::try_new(coordinate, Glyph::X, Glyph::Y)?, variant);
+
+        let err = "seq0:+:1(b):Z:Y".parse::<Variant<Glyph>>().unwrap_err();
+        assert!(matches!(
+            err,
+            Error::Parse(ParseError::ReferenceNucleotide(GlyphError(ref glyph))) if glyph == "Z"
+        ));
+        assert_eq!(
+            err.to_string(),
+            "reference nucleotide error: invalid glyph `Z`"
+        );
+
+        Ok(())
     }
 }

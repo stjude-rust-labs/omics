@@ -136,27 +136,29 @@
 //! [`omics::variation`] describes differences from a reference. It covers
 //! small variants (SNVs, MNVs, insertions, deletions, and deletion-insertions),
 //! structural variants built from breakend adjacencies, and copy-number
-//! variants. Small variants are generic over the nucleotide type, so the same
+//! variants, in the `small`, `structural`, and `copy_number` modules. Small
+//! variants are generic over the nucleotide type, so the same
 //! types work for DNA and RNA.
 //!
 //! ```
 //! # #[cfg(feature = "variation")]
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! use omics::molecule::polymer::dna;
-//! use omics::variation::Variant;
+//! use omics::variation::CopyNumberVariant;
+//! use omics::variation::SmallVariant;
 //! use omics::variation::copy_number;
-//! use omics::variation::variant::Kind;
+//! use omics::variation::small::Kind;
 //!
 //! // A single nucleotide variant at in-base position 100.
-//! let snv = "seq0:+:100(b):A:C".parse::<Variant<dna::Nucleotide>>()?;
+//! let snv = "seq0:+:100(b):A:C".parse::<SmallVariant<dna::Nucleotide>>()?;
 //! assert_eq!(snv.kind(), Kind::Snv);
 //!
 //! // An insertion of `AT` at interbase position 100.
-//! let insertion = "seq0:+:100(i):.:AT".parse::<Variant<dna::Nucleotide>>()?;
+//! let insertion = "seq0:+:100(i):.:AT".parse::<SmallVariant<dna::Nucleotide>>()?;
 //! assert_eq!(insertion.kind(), Kind::Insertion);
 //!
 //! // Three copies of interbase span 100 to 200 in a diploid genome.
-//! let gain = "seq0:100-200(i):3/2".parse::<copy_number::Variant>()?;
+//! let gain = "seq0:100-200(i):3/2".parse::<CopyNumberVariant>()?;
 //! assert_eq!(gain.change(), copy_number::Change::Gain);
 //! # Ok(())
 //! # }

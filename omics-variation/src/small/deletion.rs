@@ -19,7 +19,7 @@ use crate::small::interbase_interval_before_base;
 /// Serialized top-level variants use base coordinates with the `(b)`
 /// qualifier. Interbase coordinates with `(i)` are rejected because a deletion
 /// removes existing bases over a base interval.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Variant<N: Nucleotide> {
     /// The coordinate of the first deleted base.
     ///
@@ -45,7 +45,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// use omics_molecule::polymer::dna::Nucleotide;
-    /// use omics_variation::variant::deletion::Variant;
+    /// use omics_variation::small::deletion::Variant;
     ///
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.reference().to_string(), "AT");
@@ -59,7 +59,7 @@ impl<N: Nucleotide> Variant<N> {
     /// use omics_coordinate::system::Base;
     /// use omics_molecule::polymer::dna::Nucleotide;
     /// use omics_molecule::sequence::Sequence;
-    /// use omics_variation::variant::deletion::Variant;
+    /// use omics_variation::small::deletion::Variant;
     ///
     /// let coordinate = "seq0:+:100".parse::<Coordinate<Base>>()?;
     /// let reference = "AT".parse::<Sequence<Nucleotide>>()?;
@@ -86,7 +86,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::deletion::Variant;
+    /// # use omics_variation::small::deletion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.coordinate().position().get(), 100);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -101,7 +101,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::deletion::Variant;
+    /// # use omics_variation::small::deletion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.reference().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -119,7 +119,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::deletion::Variant;
+    /// # use omics_variation::small::deletion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.interval().end().position().get(), 101);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -139,7 +139,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::deletion::Variant;
+    /// # use omics_variation::small::deletion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(
     ///     variant.alternate_interval().start().position().get(),
@@ -162,7 +162,7 @@ impl<N: Nucleotide> Variant<N> {
     ///
     /// ```
     /// # use omics_molecule::polymer::dna::Nucleotide;
-    /// # use omics_variation::variant::deletion::Variant;
+    /// # use omics_variation::small::deletion::Variant;
     /// let variant = Variant::<Nucleotide>::try_new("seq0:+:100", "AT")?;
     /// assert_eq!(variant.alteration().reference().to_string(), "AT");
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -184,8 +184,8 @@ impl<N: Nucleotide> TryFrom<(Coordinate<Base>, Alteration<N>)> for Variant<N> {
     /// use omics_coordinate::Coordinate;
     /// use omics_coordinate::system::Base;
     /// use omics_molecule::polymer::dna;
-    /// use omics_variation::variant::Alteration;
-    /// use omics_variation::variant::deletion::Variant;
+    /// use omics_variation::small::Alteration;
+    /// use omics_variation::small::deletion::Variant;
     ///
     /// let coordinate = Coordinate::<Base>::try_from("seq0:+:100")?;
     /// let alteration = Alteration::<dna::Nucleotide>::try_new("AT".parse()?, dna::Sequence::empty())?;
@@ -269,7 +269,7 @@ mod tests {
         let err = Variant::<dna::Nucleotide>::try_new("seq0:+:100", Sequence::empty()).unwrap_err();
         assert!(matches!(
             err,
-            KindError::Alteration(crate::small::Error::BothEmpty)
+            KindError::Alteration(crate::small::AlterationError::BothEmpty)
         ));
     }
 
