@@ -268,7 +268,7 @@ impl fmt::Display for Operation {
 /// A [`Cigar`] wraps an ordered sequence of [`Operation`]s and caches the
 /// total consumed lengths for the reference and query axes. All clipping
 /// placement rules are enforced on construction.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Cigar {
     /// The ordered operations.
     operations: Vec<Operation>,

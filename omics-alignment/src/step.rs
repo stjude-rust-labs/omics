@@ -10,7 +10,7 @@ use crate::cigar::Operation;
 /// Every operation is preserved, including hard clips (`H`) and padding (`P`)
 /// which consume neither the reference nor the query axis. When an axis is
 /// not consumed by the operation, the corresponding interval is `None`.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Step {
     /// The CIGAR operation this step corresponds to.
     operation: Operation,

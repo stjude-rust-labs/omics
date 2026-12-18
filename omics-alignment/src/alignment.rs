@@ -58,7 +58,7 @@ pub enum Error {
 /// query into alignment with the reference. Construction eagerly validates
 /// that every operation's movement stays within representable coordinate
 /// bounds, so [`Alignment::steps`] is infallible.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Alignment {
     /// The starting reference coordinate.
     reference_start: Coordinate,

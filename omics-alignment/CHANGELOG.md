@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+* Added `Outcome::into_alignment`, which places an alignment outcome on
+  stranded genomic coordinates by advancing each origin by its input range
+  start in strand traversal order, and the typed `PlacementError` it returns.
+* Derived `Hash` for `Alignment`, `Cigar`, `Step`, `Scoring`, and `Outcome`.
+
 ### Changed
+
+* Simplified the crate and `algorithm` documentation examples to place
+  outcomes with `Outcome::into_alignment`.
 
 * Rewrote the crate documentation to lead with what the crate offers, with
   examples that compute a local alignment and place it on genomic

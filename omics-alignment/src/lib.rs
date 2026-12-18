@@ -33,11 +33,9 @@
 //! read, places it on the genome, and walks it.
 //!
 //! ```
-//! use omics_alignment::Alignment;
 //! use omics_alignment::algorithm::Scoring;
 //! use omics_alignment::algorithm::local;
 //! use omics_coordinate::interbase::Coordinate;
-//! use omics_coordinate::position::Number;
 //!
 //! // Match +2, mismatch -3, open a gap -2, extend a gap -1.
 //! let scoring = Scoring::try_new(2, -3, -2, -1)?;
@@ -52,17 +50,12 @@
 //! assert_eq!(outcome.query_range(), &(2..5));
 //!
 //! // The reference sequence starts at interbase position 1000 on `chr1`, and
-//! // the read starts at position 0. Move each start to where the local
-//! // alignment begins.
-//! let mut reference_start = "chr1:+:1000".parse::<Coordinate>()?;
-//! let mut read_start = "read1:+:0".parse::<Coordinate>()?;
-//! let reference_offset = Number::try_from(outcome.reference_range().start)?;
-//! let read_offset = Number::try_from(outcome.query_range().start)?;
-//! if !reference_start.move_forward(reference_offset) || !read_start.move_forward(read_offset) {
-//!     return Err("the alignment starts past the largest position".into());
-//! }
-//!
-//! let alignment = Alignment::try_new(reference_start, read_start, outcome.cigar().clone())?;
+//! // the read starts at position 0. Placement moves each start to where the
+//! // local alignment begins.
+//! let reference_origin = "chr1:+:1000".parse::<Coordinate>()?;
+//! let read_origin = "read1:+:0".parse::<Coordinate>()?;
+//! let alignment = outcome.into_alignment(reference_origin, read_origin)?;
+//! assert_eq!(alignment.reference_start().to_string(), "chr1:+:1002");
 //! assert_eq!(alignment.reference_end().to_string(), "chr1:+:1005");
 //!
 //! let step = alignment.steps().next().unwrap();

@@ -25,13 +25,11 @@
 //! `0..reference.len()` and `0..query.len()`. [`crate::algorithm::local`]
 //! returns the best-scoring subsequence ranges, and the returned CIGAR starts
 //! at `reference_range().start` and `query_range().start` within the original
-//! inputs. Callers that need genomic placement can apply
-//! `reference_range().start` and `query_range().start` with
-//! [`Coordinate::move_forward`](omics_coordinate::Coordinate::move_forward)
-//! to coordinates that represent input index `0` before calling
-//! [`crate::Alignment::try_new`]. `move_forward` advances positions on the
-//! positive strand and retreats them on the negative strand, so the offset
-//! follows sequence traversal direction.
+//! inputs. Call [`crate::algorithm::Outcome::into_alignment`] with the
+//! coordinates that sit immediately before input index `0` of each sequence to
+//! place the result on stranded genomic coordinates. Placement advances each
+//! origin by its range start in sequence traversal order, so offsets move
+//! toward lower positions on the negative strand.
 //!
 //! # SIMD byte-slice dispatch
 //!
@@ -82,6 +80,7 @@
 //! ```
 //! use omics_alignment::algorithm::Scoring;
 //! use omics_alignment::algorithm::local;
+//! use omics_coordinate::interbase::Coordinate;
 //!
 //! let scoring = Scoring::try_new(2, -3, -2, -1)?;
 //! let outcome = local(b"GGACGT", b"TTACGA", scoring)?.unwrap();
@@ -90,14 +89,25 @@
 //! assert_eq!(outcome.cigar().to_string(), "3=");
 //! assert_eq!(outcome.reference_range(), &(2..5));
 //! assert_eq!(outcome.query_range(), &(2..5));
+//!
+//! let reference_origin = "chr1:+:100".parse::<Coordinate>()?;
+//! let query_origin = "read1:-:6".parse::<Coordinate>()?;
+//! let alignment = outcome.into_alignment(reference_origin, query_origin)?;
+//! assert_eq!(alignment.reference_start().to_string(), "chr1:+:102");
+//! assert_eq!(alignment.reference_end().to_string(), "chr1:+:105");
+//! assert_eq!(alignment.query_start().to_string(), "read1:-:4");
+//! assert_eq!(alignment.query_end().to_string(), "read1:-:1");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
 use std::collections::TryReserveError;
 use std::ops::Range;
 
+use omics_coordinate::interbase::Coordinate;
+use omics_coordinate::position::Number;
 use thiserror::Error;
 
+use crate::Alignment;
 use crate::cigar::Axis;
 use crate::cigar::Cigar;
 use crate::cigar::OperationError;
@@ -106,7 +116,7 @@ use crate::cigar::OperationError;
 pub type Score = i64;
 
 /// Validated scores for pairwise alignment.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct Scoring {
     /// Score for equal symbols.
     match_score: Score,
@@ -188,7 +198,7 @@ impl Scoring {
 }
 
 /// The result of one deterministic non-empty pairwise alignment.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Outcome {
     /// Alignment score.
     score: Score,
@@ -225,6 +235,69 @@ impl Outcome {
     /// query input.
     pub const fn query_range(&self) -> &Range<usize> {
         &self.query_range
+    }
+
+    /// Places this outcome on stranded genomic coordinates.
+    ///
+    /// `reference_origin` and `query_origin` are the interbase boundaries
+    /// immediately before input index `0` of the reference and query, in each
+    /// sequence's strand traversal order. For an empty input, the origin is
+    /// the anchor boundary where that sequence's gaps are placed.
+    ///
+    /// The reference origin advances by [`Outcome::reference_range`]'s start
+    /// and the query origin advances by [`Outcome::query_range`]'s start, using
+    /// [`Coordinate::move_forward`]. On the negative strand, this moves toward
+    /// lower positions. The CIGAR is not reordered for either strand. The
+    /// shifted starts and the CIGAR then go to [`Alignment::try_new`].
+    ///
+    /// Placement checks only representable coordinate bounds. It does not know
+    /// contig lengths, so it cannot catch an alignment that runs past the end
+    /// of a real sequence.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PlacementError::StartOutOfBounds`] if a range start does not
+    /// fit [`Number`] or moves its origin out of representable bounds. The
+    /// reference is checked before the query. Returns
+    /// [`PlacementError::Alignment`] if both starts are valid but the CIGAR
+    /// moves a coordinate out of representable bounds.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use omics_alignment::algorithm::Scoring;
+    /// use omics_alignment::algorithm::local;
+    /// use omics_coordinate::interbase::Coordinate;
+    ///
+    /// let scoring = Scoring::try_new(2, -3, -2, -1)?;
+    /// let outcome = local(b"GGACGT", b"TTACGA", scoring)?.unwrap();
+    ///
+    /// let reference_origin = "chr1:+:1000".parse::<Coordinate>()?;
+    /// let query_origin = "read1:+:0".parse::<Coordinate>()?;
+    /// let alignment = outcome.into_alignment(reference_origin, query_origin)?;
+    ///
+    /// assert_eq!(alignment.reference_start().to_string(), "chr1:+:1002");
+    /// assert_eq!(alignment.query_start().to_string(), "read1:+:2");
+    /// assert_eq!(alignment.cigar().to_string(), "3=");
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn into_alignment(
+        self,
+        reference_origin: Coordinate,
+        query_origin: Coordinate,
+    ) -> Result<Alignment, PlacementError> {
+        let reference_start = shift(
+            Axis::Reference,
+            reference_origin,
+            self.reference_range.start,
+        )?;
+        let query_start = shift(Axis::Query, query_origin, self.query_range.start)?;
+
+        Ok(Alignment::try_new(
+            reference_start,
+            query_start,
+            self.cigar,
+        )?)
     }
 
     /// Constructs an outcome from a checked traceback.
@@ -308,6 +381,39 @@ pub enum Error {
         #[from]
         source: crate::cigar::Error,
     },
+}
+
+/// Advances `origin` by `offset` in strand traversal order.
+fn shift(axis: Axis, origin: Coordinate, offset: usize) -> Result<Coordinate, PlacementError> {
+    let mut start = origin.clone();
+    match Number::try_from(offset) {
+        Ok(step) if start.move_forward(step) => Ok(start),
+        _ => Err(PlacementError::StartOutOfBounds {
+            axis,
+            origin,
+            offset,
+        }),
+    }
+}
+
+/// An error placing an [`Outcome`] on stranded genomic coordinates.
+#[derive(Clone, Debug, Eq, Error, PartialEq)]
+pub enum PlacementError {
+    /// Advancing an origin by its range start left representable bounds, or
+    /// the range start did not fit [`Number`].
+    #[error("moving the {axis} origin {origin} forward by {offset} is out of bounds")]
+    StartOutOfBounds {
+        /// Axis whose starting coordinate could not be computed.
+        axis: Axis,
+        /// Origin supplied by the caller.
+        origin: Coordinate,
+        /// Range start that could not be applied to `origin`.
+        offset: usize,
+    },
+    /// The starting coordinates were valid, but replaying the CIGAR moved a
+    /// coordinate out of representable bounds.
+    #[error(transparent)]
+    Alignment(#[from] crate::alignment::Error),
 }
 
 /// Dynamic-programming and traceback implementation.
