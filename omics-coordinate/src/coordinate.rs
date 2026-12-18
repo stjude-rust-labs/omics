@@ -693,12 +693,19 @@ mod tests {
     use crate::system::Interbase;
 
     #[test]
-    fn contig_with_colons_round_trips() -> Result<()> {
-        let coordinate = Coordinate::<Interbase>::try_new("assembly:chr:1", "+", 10)?;
-        let parsed = coordinate.to_string().parse::<Coordinate<Interbase>>()?;
+    fn contig_with_colons_is_rejected() {
+        let err = Coordinate::<Interbase>::try_new("assembly:chr:1", "+", 10).unwrap_err();
+        assert_eq!(
+            err,
+            Error::Contig(contig::Error::InvalidCharacter {
+                value: String::from("assembly:chr:1"),
+                character: ':',
+            })
+        );
 
-        assert_eq!(parsed, coordinate);
-
-        Ok(())
+        assert!(matches!(
+            "assembly:chr:1:+:10".parse::<Coordinate<Interbase>>(),
+            Err(Error::Parse(ParseError::Format { .. }))
+        ));
     }
 }

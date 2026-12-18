@@ -329,18 +329,14 @@ fn parses_and_displays_the_canonical_form() {
 }
 
 #[test]
-fn round_trips_a_variant_whose_contig_contains_separators() {
-    // SAFETY: the constructor is expected to accept this non-empty contig,
-    // span, and diploid ploidy.
-    let variant = Variant::try_new("assembly:chr:1", span(100, 200), 3, Ploidy::DIPLOID).unwrap();
-    let rendered = variant.to_string();
+fn rejects_a_variant_whose_contig_contains_separators() {
+    let err = Variant::try_new("assembly:chr:1", span(100, 200), 3, Ploidy::DIPLOID).unwrap_err();
+    assert!(matches!(err, Error::Contig(_)));
 
-    assert_eq!(rendered, "assembly:chr:1:100-200(i):3/2");
-    // SAFETY: parsing a displayed valid variant should reconstruct the original
-    // value.
-    let reparsed = rendered.parse::<Variant>().unwrap();
-
-    assert_eq!(reparsed, variant);
+    let parse_err = "assembly:chr:1:100-200(i):3/2"
+        .parse::<Variant>()
+        .unwrap_err();
+    assert!(matches!(parse_err, ParseError::Contig(_)));
 }
 
 #[test]
