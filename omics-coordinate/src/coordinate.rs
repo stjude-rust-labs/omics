@@ -13,7 +13,6 @@ use crate::contig;
 use crate::position;
 use crate::position::Number;
 use crate::strand;
-use crate::system::Token;
 
 pub mod base;
 pub mod interbase;
@@ -220,7 +219,7 @@ impl<S: System> Coordinate<S> {
     {
         let contig = contig.try_into()?;
         let strand = strand.try_into()?;
-        let position = S::try_new_position(Token, position)?;
+        let position = Position::<S>::try_new(position)?;
 
         Ok(Self {
             contig,

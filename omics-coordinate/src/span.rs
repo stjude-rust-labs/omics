@@ -187,8 +187,8 @@ impl<S: System> Span<S> {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn try_new(start: Number, end: Number) -> Result<Self> {
-        let start = S::try_new_position(Token, start).map_err(Error::Start)?;
-        let end = S::try_new_position(Token, end).map_err(Error::End)?;
+        let start = Position::<S>::try_new(start).map_err(Error::Start)?;
+        let end = Position::<S>::try_new(end).map_err(Error::End)?;
 
         Ok(Self { start, end })
     }
@@ -474,7 +474,7 @@ impl<S: System> Span<S> {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn contains_entity(&self, position: &Position<Base>) -> bool {
-        S::span_contains_entity(Token, self, position)
+        S::__omics_span_contains_entity(Token, self, position)
     }
 
     /// Counts the entities contained in the span.
@@ -492,7 +492,7 @@ impl<S: System> Span<S> {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn count_entities(&self) -> Number {
-        S::span_count_entities(Token, self)
+        S::__omics_span_count_entities(Token, self)
     }
 
     /// Returns whether the span contains no entities.
@@ -514,7 +514,7 @@ impl<S: System> Span<S> {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn is_empty(&self) -> bool {
-        S::span_is_empty(Token, self)
+        S::__omics_span_is_empty(Token, self)
     }
 }
 

@@ -18,46 +18,48 @@ pub use interbase::Interbase;
 ///
 /// The trait is public inside a private module, so other crates cannot name
 /// or implement it, which seals [`System`]. Generic code can still reach a
-/// supertrait's items through an `S: System` bound, so every hook takes a
-/// [`Token`](sealed::Token) that only this crate can construct.
+/// supertrait's items through an `S: System` bound, so every hook method takes
+/// a [`Token`](sealed::Token) that only this crate can construct. Every item
+/// also has an `__omics` prefix so it cannot collide with the items of a
+/// downstream trait, such as a `name()` function, in an `S: System` context.
 mod sealed {
     use crate::Position;
     use crate::Span;
-    use crate::position;
     use crate::position::Number;
     use crate::system::Base;
 
     /// A value that only this crate can construct.
     ///
-    /// Requiring it keeps the [`Sealed`] hooks callable only from within
-    /// this crate.
+    /// Requiring it keeps the [`Sealed`] hook methods callable only from
+    /// within this crate.
     #[derive(Clone, Copy, Debug)]
     pub struct Token;
 
     /// The sealed supertrait of [`System`](super::System).
     pub trait Sealed {
-        /// Returns the name of the coordinate system used in error messages.
-        fn name(_: Token) -> &'static str;
+        /// The name of the coordinate system used in error messages.
+        const __OMICS_SYSTEM_NAME: &'static str;
 
-        /// Creates a position after checking that the value is valid in this
-        /// coordinate system.
-        fn try_new_position(_: Token, value: Number) -> Result<Position<Self>, position::Error>
-        where
-            Self: super::System;
+        /// The smallest valid position value in this coordinate system.
+        const __OMICS_MIN_POSITION: Number;
 
         /// Returns whether the span contains the in-base entity at the given
         /// position.
-        fn span_contains_entity(_: Token, span: &Span<Self>, position: &Position<Base>) -> bool
+        fn __omics_span_contains_entity(
+            _: Token,
+            span: &Span<Self>,
+            position: &Position<Base>,
+        ) -> bool
         where
             Self: super::System;
 
         /// Counts the entities contained in the span.
-        fn span_count_entities(_: Token, span: &Span<Self>) -> Number
+        fn __omics_span_count_entities(_: Token, span: &Span<Self>) -> Number
         where
             Self: super::System;
 
         /// Returns whether the span contains no entities.
-        fn span_is_empty(_: Token, span: &Span<Self>) -> bool
+        fn __omics_span_is_empty(_: Token, span: &Span<Self>) -> bool
         where
             Self: super::System;
     }

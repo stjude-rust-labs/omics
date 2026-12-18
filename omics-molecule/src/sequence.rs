@@ -269,14 +269,18 @@ impl<N: Nucleotide> FromStr for Sequence<N> {
     type Err = ParseError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        s.chars()
-            .map(|c| {
-                c.to_string()
-                    .parse::<N>()
-                    .map_err(|_| ParseError::Nucleotide(c.to_string()))
-            })
-            .collect::<Result<Vec<_>, _>>()
-            .map(Self)
+        let mut nucleotides = Vec::with_capacity(s.len());
+        let mut buf = [0u8; 4];
+
+        for c in s.chars() {
+            let token = c.encode_utf8(&mut buf);
+            let nucleotide = token
+                .parse::<N>()
+                .map_err(|_| ParseError::Nucleotide(token.to_owned()))?;
+            nucleotides.push(nucleotide);
+        }
+
+        Ok(Self(nucleotides))
     }
 }
 
@@ -336,6 +340,9 @@ mod tests {
 
         let err = "ACGT".parse::<rna::Sequence>().unwrap_err();
         assert_eq!(err, ParseError::Nucleotide(String::from("T")));
+
+        let err = "Aé".parse::<dna::Sequence>().unwrap_err();
+        assert_eq!(err, ParseError::Nucleotide(String::from("é")));
     }
 
     #[test]

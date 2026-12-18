@@ -10,8 +10,10 @@
 //!   uses it for nucleotide relations, and `omics-variation` uses it for
 //!   variants, breakends, and copy-number variants.
 //! * [`MISSING_TOKEN`] fills a field that has no value, such as the empty
-//!   reference allele of an insertion. `omics-molecule` uses it for sequences
-//!   and nucleotide relations, and variants inherit it through those types.
+//!   reference allele of an insertion. `omics-molecule` uses it for the missing
+//!   side of a nucleotide relation, and `omics-variation` uses it for empty
+//!   allele fields. A plain `Sequence` does not use it: an empty sequence
+//!   displays and parses as the empty string (`""`).
 //!
 //! Most users do not need this crate directly, because the crates above
 //! already use these values when they parse and display their types.

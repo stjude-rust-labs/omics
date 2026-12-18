@@ -4,7 +4,6 @@ use super::sealed::Sealed;
 use super::sealed::Token;
 use crate::Position;
 use crate::Span;
-use crate::position;
 use crate::position::Number;
 use crate::span::Direction;
 use crate::system::Base;
@@ -41,15 +40,14 @@ impl Interbase {
 impl System for Interbase {}
 
 impl Sealed for Interbase {
-    fn name(_: Token) -> &'static str {
-        Interbase::NAME
-    }
+    const __OMICS_MIN_POSITION: Number = 0;
+    const __OMICS_SYSTEM_NAME: &'static str = Interbase::NAME;
 
-    fn try_new_position(_: Token, value: Number) -> Result<Position<Interbase>, position::Error> {
-        Ok(Position::<Interbase>::new(value))
-    }
-
-    fn span_contains_entity(_: Token, span: &Span<Interbase>, position: &Position<Base>) -> bool {
+    fn __omics_span_contains_entity(
+        _: Token,
+        span: &Span<Interbase>,
+        position: &Position<Base>,
+    ) -> bool {
         let (start, end, entity) = (span.start().get(), span.end().get(), position.get());
 
         match span.direction() {
@@ -59,11 +57,11 @@ impl Sealed for Interbase {
         }
     }
 
-    fn span_count_entities(_: Token, span: &Span<Interbase>) -> Number {
+    fn __omics_span_count_entities(_: Token, span: &Span<Interbase>) -> Number {
         span.start().distance_unchecked(span.end())
     }
 
-    fn span_is_empty(_: Token, span: &Span<Interbase>) -> bool {
+    fn __omics_span_is_empty(_: Token, span: &Span<Interbase>) -> bool {
         span.start() == span.end()
     }
 }

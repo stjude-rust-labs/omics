@@ -154,6 +154,55 @@ fn generic_code_needs_only_a_system_bound() -> Result {
     Ok(())
 }
 
+/// Builds a position from a number with only an `S: System` bound.
+fn try_new_position<S: System>(value: Number) -> Option<Number> {
+    Position::<S>::try_new(value)
+        .ok()
+        .map(|position| position.get())
+}
+
+#[test]
+fn try_new_needs_only_a_system_bound() {
+    assert_eq!(try_new_position::<Base>(0), None);
+    assert_eq!(try_new_position::<Base>(1), Some(1));
+    assert_eq!(try_new_position::<Interbase>(0), Some(0));
+    assert_eq!(try_new_position::<Interbase>(1), Some(1));
+}
+
+/// A downstream trait whose item names could collide with sealed hooks.
+trait Named {
+    /// Returns the name of the implementor.
+    fn name() -> &'static str;
+
+    /// Returns whether the implementor is empty.
+    fn is_empty() -> bool {
+        false
+    }
+}
+
+impl Named for Base {
+    fn name() -> &'static str {
+        "base"
+    }
+}
+
+impl Named for Interbase {
+    fn name() -> &'static str {
+        "interbase"
+    }
+}
+
+/// Calls the downstream trait's items alongside a `System` bound.
+fn call_named<S: System + Named>() -> (&'static str, bool) {
+    (S::name(), S::is_empty())
+}
+
+#[test]
+fn downstream_trait_items_do_not_collide_with_system() {
+    assert_eq!(call_named::<Base>(), ("base", false));
+    assert_eq!(call_named::<Interbase>(), ("interbase", false));
+}
+
 #[test]
 fn hash_agrees_with_eq() -> Result {
     let strands = HashSet::from([Strand::Positive, Strand::Negative, Strand::Positive]);

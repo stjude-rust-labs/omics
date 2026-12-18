@@ -4,7 +4,6 @@ use super::sealed::Sealed;
 use super::sealed::Token;
 use crate::Position;
 use crate::Span;
-use crate::position;
 use crate::position::Number;
 use crate::system::System;
 
@@ -38,23 +37,22 @@ impl Base {
 impl System for Base {}
 
 impl Sealed for Base {
-    fn name(_: Token) -> &'static str {
-        Base::NAME
-    }
+    const __OMICS_MIN_POSITION: Number = 1;
+    const __OMICS_SYSTEM_NAME: &'static str = Base::NAME;
 
-    fn try_new_position(_: Token, value: Number) -> Result<Position<Base>, position::Error> {
-        Position::<Base>::try_new(value)
-    }
-
-    fn span_contains_entity(_: Token, span: &Span<Base>, position: &Position<Base>) -> bool {
+    fn __omics_span_contains_entity(
+        _: Token,
+        span: &Span<Base>,
+        position: &Position<Base>,
+    ) -> bool {
         span.contains_position(position)
     }
 
-    fn span_count_entities(_: Token, span: &Span<Base>) -> Number {
+    fn __omics_span_count_entities(_: Token, span: &Span<Base>) -> Number {
         span.start().distance_unchecked(span.end()) + 1
     }
 
-    fn span_is_empty(_: Token, _: &Span<Base>) -> bool {
+    fn __omics_span_is_empty(_: Token, _: &Span<Base>) -> bool {
         false
     }
 }
