@@ -59,7 +59,7 @@ impl LaneScore for i16 {
 
     #[inline]
     fn into_code(self) -> u8 {
-        self as u8
+        self.to_le_bytes()[0]
     }
 }
 
@@ -86,7 +86,7 @@ impl LaneScore for i32 {
 
     #[inline]
     fn into_code(self) -> u8 {
-        self as u8
+        self.to_le_bytes()[0]
     }
 }
 
